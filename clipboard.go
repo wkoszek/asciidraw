@@ -85,7 +85,16 @@ func (a *app) pasteText(text string) {
 		a.cx, a.cy = a.mx, a.my
 		defer a.stopTyping()
 	}
+	if a.editingTable() && strings.ContainsAny(text, "\t\n") {
+		a.pasteCells(text) // rows and cells, as from a spreadsheet
+		a.say("Pasted into the table.")
+		return
+	}
 	for _, r := range text {
+		if a.editingTable() {
+			a.tableRune(r)
+			continue
+		}
 		if r == '\n' {
 			a.newline()
 		} else {

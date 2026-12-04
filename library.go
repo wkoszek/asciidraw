@@ -27,13 +27,7 @@ type libItem struct {
 
 // libraryDir is where custom pieces live: $XDG_CONFIG_HOME/asciidraw/library,
 // or ~/.config/asciidraw/library.
-func libraryDir() string {
-	if x := os.Getenv("XDG_CONFIG_HOME"); x != "" {
-		return filepath.Join(x, "asciidraw", "library")
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".config", "asciidraw", "library")
-}
+func libraryDir() string { return filepath.Join(configDir(), "library") }
 
 // pieceName turns "1-login-dialog.adraw" into "login dialog". A number in
 // front only sets the order in the list.

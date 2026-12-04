@@ -134,9 +134,10 @@ const uGap = 2
 // kind of side, such as two tops, get a U that clears the outer end by
 // uGap cells.
 func (o object) route() [][2]int {
+	if len(o.Bends) > 0 {
+		return o.bendRoute()
+	}
 	p0, p1 := [2]int{o.X0, o.Y0}, [2]int{o.X1, o.Y1}
-	sideways := func(an anchor) bool { return an.ID != 0 && (an.Side == 'l' || an.Side == 'r') }
-	upDown := func(an anchor) bool { return an.ID != 0 && (an.Side == 't' || an.Side == 'b') }
 	same := o.From.ID != 0 && o.To.ID != 0 && o.From.Side == o.To.Side
 	switch {
 	case same && o.From.Side == 't':
@@ -170,29 +171,7 @@ func (o object) route() [][2]int {
 // stops on a box edge joins it as a tee. start and end put a head on the
 // first or the last cell.
 func drawPath(c *canvas, pts [][2]int, st boxStyle, start, end bool) {
-	sign := func(v int) int {
-		switch {
-		case v > 0:
-			return 1
-		case v < 0:
-			return -1
-		}
-		return 0
-	}
-	// Every cell along the path, in order.
-	var cells [][2]int
-	for k, q := range pts {
-		if k == 0 {
-			cells = append(cells, q)
-			continue
-		}
-		p := cells[len(cells)-1]
-		dx, dy := sign(q[0]-p[0]), sign(q[1]-p[1])
-		for p != q {
-			p = [2]int{p[0] + dx, p[1] + dy}
-			cells = append(cells, p)
-		}
-	}
+	cells := expand(pts) // every cell along the path, in order
 	toward := func(from, to [2]int) uint8 {
 		switch {
 		case to[0] > from[0]:
@@ -318,6 +297,10 @@ func (a *app) connect(o *object, self int, inner [2]bool) (int, int) {
 	// The point an inside end aims at: the other end if it is loose or on
 	// an edge, or the middle of the shape the other end is inside.
 	aim := func(k int) (int, int) {
+		if n := len(o.Bends); n > 0 { // the bend next to it
+			b := o.Bends[(n-1)*k]
+			return b[0], b[1]
+		}
 		j := 1 - k
 		if at[j] >= 0 && !edge[j] {
 			return centre(a.objs[at[j]])

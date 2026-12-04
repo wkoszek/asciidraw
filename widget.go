@@ -295,12 +295,14 @@ func (a *app) toggleWidget() {
 	if a.sel < 0 || a.sel >= len(a.objs) {
 		return
 	}
-	if k := a.objs[a.sel].Kind; !isWidget(k) && k != "fill" {
+	if k := a.objs[a.sel].Kind; !isWidget(k) && k != "fill" && !isTable(k) {
 		return
 	}
 	before := cloneObjs(a.objs)
 	w := &a.objs[a.sel]
 	switch w.Kind {
+	case "table":
+		a.say("Table: " + w.nextRules() + ". Space for the next.")
 	case "fill":
 		w.nextShade()
 	case "checkbox", "radio":

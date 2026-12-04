@@ -35,19 +35,19 @@ func routeIndex(name string) (int, bool) {
 // straight says whether a line runs straight rather than bending.
 func (o object) straight() bool { return isLine(o.Kind) && o.Route == routeStraight }
 
-// drawStraight draws a straight line from (x0, y0) to (x1, y1). A line
-// straight across or down is drawn as a bent line would be, so it joins
-// other lines the same way.
-func drawStraight(c *canvas, x0, y0, x1, y1 int, st boxStyle, start, end bool) {
-	if x0 == x1 || y0 == y1 {
-		drawPath(c, [][2]int{{x0, y0}, {x1, y1}}, st, start, end)
-		return
-	}
-	var cells [][2]int
-	eachCell(x0, y0, x1, y1, func(x, y int) { cells = append(cells, [2]int{x, y}) })
+// drawStraight draws straight runs at any angle through the points. A cell
+// on a slant shows ╱ or ╲. A cell reached across or up and down is a piece
+// of line with arms toward its neighbors in the same row or column, so runs
+// across and down join at corners, and an end on a box edge joins it as a
+// tee, the way drawPath draws them.
+func drawStraight(c *canvas, pts [][2]int, st boxStyle, start, end bool) {
+	cells := slantCells(pts)
 	n := len(cells)
 	// step is the move into cell k; the first cell takes the move out of it.
 	step := func(k int) (int, int) {
+		if n < 2 {
+			return 1, 0
+		}
 		if k == 0 {
 			k = 1
 		}
@@ -57,8 +57,6 @@ func drawStraight(c *canvas, x0, y0, x1, y1 int, st boxStyle, start, end bool) {
 		dx, dy := step(k)
 		switch {
 		case dy == 0 || dx == 0:
-			// Arms toward the neighbors in line with it, so an end on a box
-			// edge joins it as a tee.
 			var arms uint8
 			for _, j := range []int{k - 1, k + 1} {
 				if j < 0 || j >= n {
@@ -92,8 +90,8 @@ func drawStraight(c *canvas, x0, y0, x1, y1 int, st boxStyle, start, end bool) {
 			c.set(p[0], p[1], st.up) // rises to the right: ╱
 		}
 	}
-	// A head points the way the line mostly runs. A cell is about twice as
-	// tall as it is wide, so a line counts as running across until it climbs
+	// A head points the way its last run mostly goes. A cell is about twice
+	// as tall as it is wide, so a run counts as going across until it climbs
 	// one row for every two columns.
 	head := func(p [2]int, dx, dy int) {
 		var r rune
@@ -109,11 +107,18 @@ func drawStraight(c *canvas, x0, y0, x1, y1 int, st boxStyle, start, end bool) {
 		}
 		c.set(p[0], p[1], r)
 	}
-	if end {
-		head(cells[n-1], x1-x0, y1-y0)
+	m := len(pts)
+	if end && m > 0 {
+		a, b := pts[max(m-2, 0)], pts[m-1]
+		head(cells[n-1], b[0]-a[0], b[1]-a[1])
 	}
-	if start {
-		head(cells[0], x0-x1, y0-y1)
+	if start && m > 0 {
+		a, b := pts[min(1, m-1)], pts[0]
+		dx, dy := b[0]-a[0], b[1]-a[1]
+		if dx == 0 && dy == 0 {
+			dx = -1
+		}
+		head(cells[0], dx, dy)
 	}
 }
 

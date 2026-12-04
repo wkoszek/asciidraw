@@ -144,8 +144,9 @@ With the Erase tool, a click deletes.
 Delete every shape the rectangle touches, with any tool but the Pen.
 With the Pen, rub out painted cells.
 .It ^T
-Open the menu of tools (Box, Oval, Line, Arrow, Fill, Pen, Erase, Select),
-widgets, styles (ascii, line, round, double), and lines and arrows: how
+Open the menu of tools (Box, Oval, Line, Arrow, Fill, Pen, Table, Erase,
+Select), widgets, styles (ascii, line, round, double, heavy, dashed), and
+lines and arrows: how
 lines run (bend or straight) and arrow heads (end, start, both, none).
 Picking arrow heads also picks the Arrow tool and changes the selected
 arrows.
@@ -221,12 +222,46 @@ join:
 .Sq \[u2524]
 and
 .Sq \[u252C]
-in the line and round styles,
+in the line, round and dashed styles,
 .Sq \[u256C]
-in double, and
+in double,
+.Sq \[u254B]
+in heavy, and
 .Sq +
 in ascii.
 Oval curves, arrowheads and text don't join.
+.Pp
+A line or an arrow bends as many times as you like.
+A selected line shows a
+.Sq +
+in the middle of each stretch; drag it to pull out a new bend there.
+Drag a bend to move it.
+A bend dragged back in line with its neighbors, or onto one, goes away.
+Drag the line anywhere else to move it whole.
+Every bend is a corner: a line that bends runs from bend to bend across and
+then up or down, and a straight one runs from bend to bend at any angle.
+An end attached to the side of a shape still leaves or reaches it squarely.
+When the shape moves, the end follows and the bends stay put.
+.Pp
+The Table tool stamps a table with a click, two columns by three rows, or
+makes one the size of a drag, with a column for every ten cells.
+Each column is at least as wide as its widest cell, and lines attach to the
+table's sides.
+Drag a corner of a selected table to make room before typing; the opposite
+corner stays put.
+Wider shares the room out evenly among the columns; taller adds empty rows,
+and shorter takes empty rows off the bottom.
+A table never gets narrower than its text and never loses a row with text in
+it.
+Enter on a selected table, or a click on a cell of one, types in a cell.
+Tab and Shift-Tab go to the next and the previous cell, and Enter to the
+cell below; past the last one, they add a row.
+The arrow keys, Home and End move in the cell.
+^R adds a row below and ^L a column to the right; ^K deletes the row and ^W
+the column.
+Esc stops typing.
+Pasting text with tabs or new lines fills the cells from the cursor's cell,
+the way a spreadsheet takes a paste.
 .Pp
 The Pen paints free-hand with any character.
 .Cm 1
@@ -303,8 +338,22 @@ Duplicate.
 .It \&] , \&[
 Bring to the front, or send to the back.
 .It t
-Change the style: ascii, line, round, double.
+Change the style: ascii, line, round, double, heavy, dashed.
 On a fill, go to the next shade.
+.It f , F
+Flip left to right, or top to bottom.
+.It r , R
+Turn a quarter turn clockwise, or counterclockwise.
+Shapes flip and turn inside the rectangle around the selection, which keeps
+its top left corner.
+Labels move to the matching spot, lines keep their bends and stay attached
+to shapes that turned with them, text moves but still reads left to right,
+and a Pen stroke's character turns too where it has a turned twin, such as
+.Sq \[u2571]
+and
+.Sq \[u2572] .
+A cell is about twice as tall as it is wide, so a turned drawing looks
+stretched.
 .It C
 Open the color panel for text and background colors.
 .It T
@@ -350,11 +399,13 @@ and
 do the same, but space the centers evenly instead of the gaps.
 Lining up needs at least two shapes; spreading out needs three.
 .It Enter
-Edit the label or the text.
+Edit the label, the text, or a table's cells.
 .It Space
 Check or uncheck a checkbox or radio button, or make the next tab active.
 On a progress bar or a scrollbar, add 10; after 100 it goes back to 0.
 On a fill, go to the next of its eight shades.
+On a table, change the lines between rows: one under the first row, one
+between every row, or none.
 .El
 .Ss Pages
 Each page has a one-character name:
@@ -568,10 +619,19 @@ On Linux and the BSDs, recovery copies go under this folder instead of
 If set, the custom library is
 .Pa $XDG_CONFIG_HOME/asciidraw/library/
 instead of
-.Pa ~/.config/asciidraw/library/ .
+.Pa ~/.config/asciidraw/library/ ,
+and the preferences are
+.Pa $XDG_CONFIG_HOME/asciidraw/prefs.yaml .
 .El
 .Sh FILES
 .Bl -tag -width Ds
+.It Pa ~/.config/asciidraw/prefs.yaml
+How you left
+.Nm :
+the tool, the style, the arrow heads, bend or straight, the Pen slot and
+whether the panel shows.
+It is written on quit and read on start.
+A setting it doesn't know is reported and skipped.
 .It Pa ~/.config/asciidraw/library/
 Pieces for the custom tab of the library, one per file.
 .Nm

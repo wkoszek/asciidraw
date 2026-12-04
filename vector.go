@@ -32,6 +32,8 @@ type svgPainter struct {
 	cw, ch float64 // a cell in pixels
 	lineW  float64
 	lines  map[color.RGBA][]seg
+	heavy  map[color.RGBA][]seg // heavy lines: twice as thick
+	dashed map[color.RGBA][]seg // dashed lines
 	body   strings.Builder
 }
 
@@ -231,7 +233,7 @@ func renderSVG(pages [][]object, px int, th theme) []byte {
 	cw, ch := float64(cwi), float64(chi)
 	pics, cols, rows := layout(pages, th)
 	W, H := float64(cols)*cw, float64(rows)*ch
-	p := &svgPainter{cw: cw, ch: ch, lineW: max(1, float64(px)/12), lines: map[color.RGBA][]seg{}}
+	p := &svgPainter{cw: cw, ch: ch, lineW: max(1, float64(px)/12), lines: map[color.RGBA][]seg{}, heavy: map[color.RGBA][]seg{}, dashed: map[color.RGBA][]seg{}}
 	b := &p.body
 	fmt.Fprintf(b, `<rect width="%s" height="%s" fill="%s"/>`+"\n", f1(W), f1(H), hexOf(th.bg))
 	var texts strings.Builder
@@ -280,6 +282,16 @@ func renderSVG(pages [][]object, px int, th theme) []byte {
 					p.lines[cell.fg] = append(p.lines[cell.fg], p.doubleSegs(ox, oy, arms)...)
 					continue
 				}
+				if arms, ok := heavyArms[cell.r]; ok {
+					flush()
+					p.heavy[cell.fg] = append(p.heavy[cell.fg], p.lightSegs(ox, oy, arms)...)
+					continue
+				}
+				if arms, ok := dashes[cell.r]; ok {
+					flush()
+					p.dashed[cell.fg] = append(p.dashed[cell.fg], p.lightSegs(ox, oy, arms)...)
+					continue
+				}
 				if blockRune(cell.r) {
 					flush()
 					if c > 0 && row[c-1].r == cell.r && row[c-1].fg == cell.fg && row[c-1].bg == cell.bg {
@@ -313,19 +325,24 @@ func renderSVG(pages [][]object, px int, th theme) []byte {
 		}
 		y += max(len(pic), 1)
 	}
-	// Lines, one path per color.
-	keys := make([]color.RGBA, 0, len(p.lines))
-	for c := range p.lines {
-		keys = append(keys, c)
-	}
-	slices.SortFunc(keys, func(a, b color.RGBA) int { return strings.Compare(hexOf(a), hexOf(b)) })
-	for _, c := range keys {
-		var d strings.Builder
-		for _, s := range joinSegs(p.lines[c]) {
-			fmt.Fprintf(&d, "M%s %sL%s %s", f1(s.x0), f1(s.y0), f1(s.x1), f1(s.y1))
+	// Lines, one path per color and kind.
+	paths := func(lines map[color.RGBA][]seg, attrs string) {
+		keys := make([]color.RGBA, 0, len(lines))
+		for c := range lines {
+			keys = append(keys, c)
 		}
-		fmt.Fprintf(b, `<path d="%s" fill="none" stroke="%s" stroke-width="%s" stroke-linecap="square"/>`+"\n", d.String(), hexOf(c), f1(p.lineW))
+		slices.SortFunc(keys, func(a, b color.RGBA) int { return strings.Compare(hexOf(a), hexOf(b)) })
+		for _, c := range keys {
+			var d strings.Builder
+			for _, s := range joinSegs(lines[c]) {
+				fmt.Fprintf(&d, "M%s %sL%s %s", f1(s.x0), f1(s.y0), f1(s.x1), f1(s.y1))
+			}
+			fmt.Fprintf(b, `<path d="%s" fill="none" stroke="%s" %s/>`+"\n", d.String(), hexOf(c), attrs)
+		}
 	}
+	paths(p.lines, fmt.Sprintf(`stroke-width="%s" stroke-linecap="square"`, f1(p.lineW)))
+	paths(p.heavy, fmt.Sprintf(`stroke-width="%s" stroke-linecap="square"`, f1(2*p.lineW)))
+	paths(p.dashed, fmt.Sprintf(`stroke-width="%s" stroke-dasharray="%s %s"`, f1(p.lineW), f1(cw/3), f1(cw/6)))
 	var out strings.Builder
 	fmt.Fprintf(&out, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s">`+"\n<style>rect{shape-rendering:crispEdges}</style>\n", f1(W), f1(H), f1(W), f1(H))
 	out.WriteString(b.String())

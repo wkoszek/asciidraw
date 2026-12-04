@@ -78,6 +78,7 @@ type app struct {
 	cx, cy int  // where a new text object will start
 	typed  bool // undo snapshot taken for this run of typing
 	tl, tc int  // the typing cursor: line and column in the text
+	tcol   int  // in a table, the column; tl is the row and tc the place in the cell
 	vx, vy int  // scroll: the canvas cell shown at the window's top left
 
 	msg       string
@@ -413,6 +414,10 @@ func (a *app) key(ev *tcell.EventKey) bool {
 }
 
 func (a *app) typeKey(ev *tcell.EventKey) {
+	if a.editingTable() {
+		a.tableKey(ev)
+		return
+	}
 	switch ev.Key() {
 	case tcell.KeyEscape:
 		a.stopTyping()
@@ -598,7 +603,7 @@ func (a *app) moveCursor(k tcell.Key) {
 }
 
 func (a *app) stopTyping() {
-	if a.edit >= 0 && a.edit < len(a.objs) {
+	if a.edit >= 0 && a.edit < len(a.objs) && !isTable(a.objs[a.edit].Kind) {
 		o := &a.objs[a.edit]
 		for len(o.Text) > 1 && o.Text[len(o.Text)-1] == "" {
 			o.Text = o.Text[:len(o.Text)-1]
@@ -623,6 +628,9 @@ func (a *app) startEditing(i int) {
 
 // cursor is where the next typed character goes.
 func (a *app) cursor() (int, int) {
+	if a.editingTable() {
+		return a.tableCursor()
+	}
 	if a.edit >= 0 && a.edit < len(a.objs) {
 		o := a.objs[a.edit]
 		if len(o.Text) == 0 {
@@ -711,6 +719,14 @@ func (a *app) objectKey(ev *tcell.EventKey) {
 			a.startLayerKey(ev.Rune())
 		case 'e':
 			a.openPenEdit(a.pen)
+		case 'f':
+			a.turnSel(flipAcross)
+		case 'F':
+			a.turnSel(flipDown)
+		case 'r':
+			a.turnSel(turnRight)
+		case 'R':
+			a.turnSel(turnLeft)
 		case '1', '2', '3', '4', '5', '6', '7', '8', '9', '0':
 			a.pickPen((int(ev.Rune()-'0') + 9) % 10)
 		}
@@ -736,6 +752,8 @@ func (a *app) objectKey(ev *tcell.EventKey) {
 			return
 		}
 		switch k := a.objs[a.sel].Kind; {
+		case isTable(k):
+			a.editTable(a.sel, 0, 0)
 		case k == "text" || hasLabel(k):
 			a.startEditing(a.sel)
 		case isWidget(k):
@@ -1092,6 +1110,17 @@ func (a *app) dragTo(x, y int) {
 		a.reattach(skip)
 	case dResize:
 		o := d.orig.clone()
+		if d.h.bend > 0 {
+			dragBend(&o, d.h, x, y)
+			a.objs[d.obj] = o
+			return
+		}
+		if isTable(o.Kind) {
+			o.resizeTable(d.h, x, y)
+			a.objs[d.obj] = o
+			a.reattach(map[int]bool{d.obj: true}) // lines on its sides follow
+			return
+		}
 		if a.shift && o.squarable() {
 			ax, ay := o.X1, o.Y1 // the corner that stays put
 			if d.h.x1 {
@@ -1159,6 +1188,19 @@ func (a *app) newShape(d *drag) object {
 	if isLine(o.Kind) {
 		a.connect(&o, -1, [2]bool{true, true})
 	}
+	if isTable(o.Kind) {
+		if !d.moved() {
+			o.Text = newTable(2, 3) // stamped with a click
+		} else {
+			// A column for every ten cells of the drag, then just as wide
+			// and just as tall as the drag, with empty rows to fill it.
+			x0, x1 := order(d.x0, d.x1)
+			y0, y1 := order(d.y0, d.y1)
+			o.Text = newTable(min(max((x1-x0+1)/10, 1), 12), 1)
+			o.X0, o.Y0, o.X1, o.Y1 = x0, y0, x1, y0
+			o.stretchTable(min(y1-y0+1, 80))
+		}
+	}
 	if def, ok := widgets[o.Kind]; ok {
 		o.Text, o.Value = append([]string(nil), def.label...), def.value
 		if !d.moved() && def.w > 0 { // stamped with a click: default size
@@ -1169,7 +1211,8 @@ func (a *app) newShape(d *drag) object {
 	return o
 }
 
-func (a *app) widgetTool() bool { return isWidget(tools[a.tool].kind) }
+// widgetTool says whether the tool stamps a shape with a click.
+func (a *app) widgetTool() bool { k := tools[a.tool].kind; return isWidget(k) || isTable(k) }
 
 func (a *app) release() {
 	d := a.drag
@@ -1207,6 +1250,10 @@ func (a *app) release() {
 			a.setSelection([]int{d.obj}, d.obj)
 		case a.objs[d.obj].Kind == "text":
 			a.startEditing(d.obj)
+		case isTable(a.objs[d.obj].Kind):
+			if r, c, ok := a.objs[d.obj].cellAt(d.x0, d.y0); ok {
+				a.editTable(d.obj, r, c) // a second click on a cell
+			}
 		case hasLabel(a.objs[d.obj].Kind) && a.objs[d.obj].inside(d.x0, d.y0):
 			a.startEditing(d.obj) // a second click on a box's label
 		}
@@ -1381,6 +1428,28 @@ func (a *app) render() {
 				}
 			}
 			s.SetContent(sx, sy, scene.get(x, y), nil, st)
+		}
+	}
+	// A selected line shows its bends, and a + in the middle of each
+	// stretch to pull a new bend from.
+	if sel := a.selected(); len(sel) == 1 && isLine(a.objs[sel[0]].Kind) {
+		o := a.objs[sel[0]]
+		show := func(p [2]int, r rune, st tcell.Style) {
+			if px, py := p[0]-a.vx, p[1]-a.vy; px >= 0 && py >= 0 && px < cw && py < h {
+				if r == 0 {
+					r = scene.get(p[0], p[1])
+				}
+				s.SetContent(px, py, r, nil, st)
+			}
+		}
+		st := a.objStyle(sel[0], doomed)
+		for k := 0; k <= len(o.Bends); k++ {
+			if m, ok := o.midHandle(k); ok {
+				show(m, '+', st)
+			}
+		}
+		for _, b := range o.Bends {
+			show(b, 0, st.Reverse(true))
 		}
 	}
 	// A selected oval shows its corners, since that is where it resizes.
@@ -1565,12 +1634,17 @@ func main() {
 	}()
 
 	a := newApp(s)
+	prefsErr := a.loadPrefs()
+	defer a.savePrefs() // how you left things, for next time
 	a.setPages(objs)
 	a.file, a.suggest = file, suggest
 	a.setMeta(meta)
 	a.say("Drag to draw. Click to type. Press ? for every key.")
 	if note != "" {
 		a.say(note)
+	}
+	if prefsErr != nil {
+		a.sayErr(prefsErr.Error())
 	}
 	a.recover()
 

@@ -26,6 +26,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	recoverDir = func() string { return dir }
+	prefsPath = func() string { return filepath.Join(dir, "prefs.yaml") }
 	code := m.Run()
 	os.RemoveAll(dir)
 	os.Exit(code)
@@ -369,6 +370,7 @@ func TestMenuPicksToolAndStyle(t *testing.T) {
 		t.Fatalf("Space should pick and stay open: tool=%d", a.tool)
 	}
 	ctrl(a, tcell.KeyDown) // Pen
+	ctrl(a, tcell.KeyDown) // Table
 	ctrl(a, tcell.KeyDown) // Erase
 	ctrl(a, tcell.KeyDown) // Select
 	ctrl(a, tcell.KeyDown) // ascii
@@ -1164,8 +1166,10 @@ func TestArrowAttachResizeAndDelete(t *testing.T) {
 
 func TestArrowLetsGoWhenMovedAlone(t *testing.T) {
 	a := joined(t)
-	drag2(a, 20, 2, 20, 10) // grab the arrow's middle and move it down
-	if o := a.objs[2]; o.From.ID != 0 || o.To.ID != 0 || o.Y0 != 10 {
+	// Grab the arrow off its middle, which is the + that pulls a bend,
+	// and move it down.
+	drag2(a, 16, 2, 16, 10)
+	if o := a.objs[2]; o.From.ID != 0 || o.To.ID != 0 || o.Y0 != 10 || o.Bends != nil {
 		t.Fatalf("moved alone should let go: %+v", o)
 	}
 	ctrl(a, tcell.KeyCtrlZ)
@@ -1381,17 +1385,24 @@ func TestCycleStyle(t *testing.T) {
 	if a.objs[0].Style != 1 || a.objs[1].Style != 1 || a.objs[2].Style != 0 {
 		t.Fatalf("t restyles the selection: %+v", a.objs)
 	}
-	for range 3 {
-		typeStr(a, "t")
+	typeStr(a, "tt") // round, double
+	typeStr(a, "t")
+	if !strings.HasPrefix(a.ascii(), "┏━━━┓") {
+		t.Fatalf("after double comes heavy: %q", a.ascii())
 	}
+	typeStr(a, "t")
+	if !strings.HasPrefix(a.ascii(), "┌╌╌╌┐") {
+		t.Fatalf("then dashed: %q", a.ascii())
+	}
+	typeStr(a, "t")
 	if a.objs[0].Style != 0 {
-		t.Fatal("after double comes ascii again")
+		t.Fatal("after dashed comes ascii again")
 	}
 	if !strings.HasPrefix(a.ascii(), "+---+") {
 		t.Fatalf("drawn in ascii again: %q", a.ascii())
 	}
 	ctrl(a, tcell.KeyCtrlZ)
-	if a.objs[0].Style != 3 {
+	if a.objs[0].Style != 5 {
 		t.Fatal("each t is one undo step")
 	}
 }

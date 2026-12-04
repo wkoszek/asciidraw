@@ -132,6 +132,8 @@ var styles = []boxStyle{
 	{"line", '─', '│', '┌', '┐', '└', '┘', '╱', '╲', '├', '┤', '┴', '┬', '┼'},
 	{"round", '─', '│', '╭', '╮', '╰', '╯', '╱', '╲', '├', '┤', '┴', '┬', '┼'},
 	{"double", '═', '║', '╔', '╗', '╚', '╝', '╱', '╲', '╠', '╣', '╩', '╦', '╬'},
+	{"heavy", '━', '┃', '┏', '┓', '┗', '┛', '╱', '╲', '┣', '┫', '┻', '┳', '╋'},
+	{"dashed", '╌', '╎', '┌', '┐', '└', '┘', '╱', '╲', '├', '┤', '┴', '┬', '┼'},
 }
 
 // join is the character for a cell whose line runs the given ways.
@@ -179,6 +181,7 @@ const (
 	toolArrow
 	toolFill
 	toolPen
+	toolTable
 	toolErase
 	toolSelect
 )
@@ -193,6 +196,7 @@ var tools = []struct{ name, kind, help string }{
 	{"Arrow", "arrow", "line with a head"},
 	{"Fill", "fill", "shade an area ░▒▓█"},
 	{"Pen", "", "paint any character, 1-0"},
+	{"Table", "table", "rows and columns"},
 	{"Erase", "", "drag to delete objects"},
 	{"Select", "", "drag a box to select (v)"},
 	{"Button", "button", "[ OK ]"},

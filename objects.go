@@ -24,11 +24,12 @@ type object struct {
 	FG    string // text color by name, "" for the default; see color.go
 	BG    string // background color by name
 
-	HAlign, VAlign int  // where a box's or oval's label sits: -1 left/top, 0 center, 1 right/bottom
-	Layer          int  // 0 to 61, named 0-9, a-z, A-Z; see layers.go
-	Heads          int  // which ends of an arrow get a head; index into heads
-	Char           rune // a paint stroke's character; see pen.go
-	Route          int  // how a line or arrow runs: bends once, or straight; see straight.go
+	HAlign, VAlign int      // where a box's or oval's label sits: -1 left/top, 0 center, 1 right/bottom
+	Layer          int      // 0 to 61, named 0-9, a-z, A-Z; see layers.go
+	Heads          int      // which ends of an arrow get a head; index into heads
+	Char           rune     // a paint stroke's character; see pen.go
+	Route          int      // how a line or arrow runs: bends once, or straight; see straight.go
+	Bends          [][2]int // a line's bend points, start to end; see bends.go
 }
 
 // heads are the ways an arrow can end. The first is the default, so a
@@ -56,7 +57,7 @@ func (o object) headAt(end bool) bool {
 	return false
 }
 
-var kindNames = map[string]string{"box": "Box", "oval": "Oval", "line": "Line", "arrow": "Arrow", "text": "Text", "fill": "Fill", "paint": "Paint"}
+var kindNames = map[string]string{"box": "Box", "oval": "Oval", "line": "Line", "arrow": "Arrow", "text": "Text", "fill": "Fill", "paint": "Paint", "table": "Table"}
 
 func init() {
 	for k, d := range widgets {
@@ -66,7 +67,7 @@ func init() {
 
 // boxy kinds are sized by a rectangle and have four corner handles.
 func (o object) boxy() bool {
-	return o.Kind == "box" || o.Kind == "oval" || o.Kind == "fill" || isWidget(o.Kind)
+	return o.Kind == "box" || o.Kind == "oval" || o.Kind == "fill" || isWidget(o.Kind) || isTable(o.Kind)
 }
 
 // fillPatterns are the shades a fill cycles through with Space.
@@ -104,6 +105,9 @@ func (o object) squarable() bool { return o.Kind == "box" || o.Kind == "oval" }
 func (o object) clone() object {
 	if o.Text != nil {
 		o.Text = append([]string(nil), o.Text...)
+	}
+	if o.Bends != nil {
+		o.Bends = append([][2]int(nil), o.Bends...)
 	}
 	return o
 }
@@ -160,12 +164,14 @@ func (o object) draw(c *canvas) {
 		}
 	case "line", "arrow":
 		if o.straight() {
-			drawStraight(c, o.X0, o.Y0, o.X1, o.Y1, st, o.headAt(false), o.headAt(true))
+			drawStraight(c, o.controlPoints(), st, o.headAt(false), o.headAt(true))
 		} else {
 			drawPath(c, o.route(), st, o.headAt(false), o.headAt(true))
 		}
 	case "paint":
 		o.drawStroke(c)
+	case "table":
+		drawTable(c, o, st)
 	case "text":
 		// Spaces are see-through, so text can sit on top of other shapes.
 		for i, line := range o.Text {
@@ -190,6 +196,10 @@ func compose(objs []object) *canvas {
 
 func (o *object) move(dx, dy int) {
 	o.X0, o.Y0, o.X1, o.Y1 = o.X0+dx, o.Y0+dy, o.X1+dx, o.Y1+dy
+	for i := range o.Bends {
+		o.Bends[i][0] += dx
+		o.Bends[i][1] += dy
+	}
 }
 
 // normalize keeps a box's, oval's or widget's first point at its top-left,
@@ -203,6 +213,12 @@ func (o *object) normalize() {
 	if isWidget(o.Kind) {
 		o.fixSize()
 	}
+	if isLine(o.Kind) {
+		o.dropBends()
+	}
+	if isTable(o.Kind) {
+		o.fitTable()
+	}
 }
 
 func (o object) bounds() (x, y, w, h int) {
@@ -212,19 +228,26 @@ func (o object) bounds() (x, y, w, h int) {
 		}
 		return o.X0, o.Y0, max(w, 1), len(o.Text)
 	}
+	if isLine(o.Kind) && len(o.Bends) > 0 {
+		return o.lineBounds()
+	}
 	x0, x1 := order(o.X0, o.X1)
 	y0, y1 := order(o.Y0, o.Y1)
 	return x0, y0, x1 - x0 + 1, y1 - y0 + 1
 }
 
 // handle names a point that a drag moves: x1 picks X1 over X0, y1 Y1 over Y0.
-type handle struct{ ok, x1, y1 bool }
+type handle struct {
+	ok, x1, y1 bool
+	bend       int  // 1 + the bend a drag moves, or 0
+	insert     bool // the drag adds a bend at that place instead
+}
 
 // handleAt finds a resize handle at (x, y): a box or oval corner, or a
 // line end.
 func (o object) handleAt(x, y int) handle {
 	switch o.Kind {
-	case "box", "oval", "fill", "button", "checkbox", "radio", "input", "dropdown", "tabs", "scrollbar", "progress", "window":
+	case "box", "oval", "fill", "table", "button", "checkbox", "radio", "input", "dropdown", "tabs", "scrollbar", "progress", "window":
 		for _, hx := range []bool{false, true} {
 			for _, hy := range []bool{false, true} {
 				px, py := o.X0, o.Y0
@@ -235,17 +258,18 @@ func (o object) handleAt(x, y int) handle {
 					py = o.Y1
 				}
 				if px == x && py == y {
-					return handle{true, hx, hy}
+					return handle{ok: true, x1: hx, y1: hy}
 				}
 			}
 		}
 	case "line", "arrow":
 		if x == o.X1 && y == o.Y1 {
-			return handle{true, true, true}
+			return handle{ok: true, x1: true, y1: true}
 		}
 		if x == o.X0 && y == o.Y0 {
-			return handle{true, false, false}
+			return handle{ok: true}
 		}
+		return o.bendHandleAt(x, y)
 	}
 	return handle{}
 }
@@ -262,7 +286,17 @@ func (o object) label() string {
 		}
 		return fmt.Sprintf("%-6s %d×%d at %d,%d", kindNames[o.Kind], w, h, x, y)
 	case "line", "arrow":
-		return fmt.Sprintf("%-6s %d,%d→%d,%d", kindNames[o.Kind], o.X0, o.Y0, o.X1, o.Y1)
+		s := fmt.Sprintf("%-6s %d,%d→%d,%d", kindNames[o.Kind], o.X0, o.Y0, o.X1, o.Y1)
+		switch n := len(o.Bends); n {
+		case 0:
+		case 1:
+			s += " 1 bend"
+		default:
+			s += fmt.Sprintf(" %d bends", n)
+		}
+		return s
+	case "table":
+		return o.tableLabel()
 	case "paint":
 		ch := string(o.Char)
 		if o.Char == ' ' {

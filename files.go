@@ -58,8 +58,9 @@ type fileObject struct {
 	X1    *int        `yaml:"x1,omitempty"`
 	Y1    *int        `yaml:"y1,omitempty"`
 	Text  []string    `yaml:"text,omitempty"`
-	Char  string      `yaml:"char,omitempty"` // a paint stroke's character
-	Mask  []string    `yaml:"mask,omitempty"` // a paint stroke's cells: # where painted, from x0, y0
+	Char  string      `yaml:"char,omitempty"`  // a paint stroke's character
+	Mask  []string    `yaml:"mask,omitempty"`  // a paint stroke's cells: # where painted, from x0, y0
+	Cells []flowRow   `yaml:"cells,omitempty"` // a table's rows of cells
 	Value *int        `yaml:"value,omitempty"`
 	Group int         `yaml:"group,omitempty"`
 	ID    int         `yaml:"id,omitempty"`
@@ -67,10 +68,11 @@ type fileObject struct {
 	To    *fileAnchor `yaml:"to,omitempty"`
 	FG    string      `yaml:"fg,omitempty"`
 	BG    string      `yaml:"bg,omitempty"`
-	Place string      `yaml:"place,omitempty"` // a label's position, like "top left"; none means centered
-	Layer string      `yaml:"layer,omitempty"` // 0-9, a-z or A-Z; none means 0
-	Heads string      `yaml:"heads,omitempty"` // an arrow's heads: start, both or none; none given means end
-	Route string      `yaml:"route,omitempty"` // a line's or arrow's route: straight; none given means bend
+	Place string      `yaml:"place,omitempty"`      // a label's position, like "top left"; none means centered
+	Layer string      `yaml:"layer,omitempty"`      // 0-9, a-z or A-Z; none means 0
+	Heads string      `yaml:"heads,omitempty"`      // an arrow's heads: start, both or none; none given means end
+	Route string      `yaml:"route,omitempty"`      // a line's or arrow's route: straight; none given means bend
+	Bends [][2]int    `yaml:"bends,omitempty,flow"` // a line's bend points, start to end
 }
 
 // fileAnchor is an attached line end: the shape's id, the side (left,
@@ -104,7 +106,18 @@ func fromFileAnchor(f *fileAnchor) (anchor, error) {
 }
 
 // hasValue lists the widgets whose state is worth writing down.
-var hasValue = map[string]bool{"checkbox": true, "radio": true, "tabs": true, "progress": true, "scrollbar": true, "fill": true}
+var hasValue = map[string]bool{"checkbox": true, "radio": true, "tabs": true, "progress": true, "scrollbar": true, "fill": true, "table": true}
+
+// flowRow is a table row, saved on one line: [City, People].
+type flowRow []string
+
+func (r flowRow) MarshalYAML() (any, error) {
+	n := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
+	for _, s := range r {
+		n.Content = append(n.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: s})
+	}
+	return n, nil
+}
 
 func ptr(n int) *int { return &n }
 
@@ -179,6 +192,15 @@ func encodeObjects(objs []object) []fileObject {
 			if isWidget(o.Kind) || hasLabel(o.Kind) {
 				f.Text = o.Text
 			}
+			if isTable(o.Kind) {
+				for _, r := range o.tableCells() {
+					f.Cells = append(f.Cells, r)
+				}
+				f.X1, f.Y1 = nil, nil // it sizes itself to its text,
+				if o.X1-o.X0+1 > naturalWidth(o.colWidths()) {
+					f.X1 = ptr(o.X1) // unless a drag made it wider
+				}
+			}
 			if hasLabel(o.Kind) && (o.HAlign != 0 || o.VAlign != 0) {
 				f.Place = placeName(o.HAlign, o.VAlign)
 			}
@@ -190,6 +212,9 @@ func encodeObjects(objs []object) []fileObject {
 			}
 			if isLine(o.Kind) && o.Route > 0 && o.Route < len(routes) {
 				f.Route = routes[o.Route].name
+			}
+			if isLine(o.Kind) {
+				f.Bends = o.Bends
 			}
 		}
 		out = append(out, f)
@@ -345,7 +370,7 @@ func decodeObjects(fs []fileObject) ([]object, error) {
 				continue // nothing to show
 			}
 		default:
-			if f.Kind != "box" && f.Kind != "oval" && f.Kind != "fill" && f.Kind != "line" && f.Kind != "arrow" && !isWidget(f.Kind) {
+			if f.Kind != "box" && f.Kind != "oval" && f.Kind != "fill" && f.Kind != "line" && f.Kind != "arrow" && !isWidget(f.Kind) && !isTable(f.Kind) {
 				return nil, fmt.Errorf("object %d: unknown kind %q", i+1, f.Kind)
 			}
 			st, ok := styleIndex(f.Style)
@@ -356,6 +381,22 @@ func decodeObjects(fs []fileObject) ([]object, error) {
 			o.X0, o.Y0, o.X1, o.Y1 = val(f.X0), val(f.Y0), val(f.X1), val(f.Y1)
 			if isWidget(f.Kind) || hasLabel(f.Kind) {
 				o.Text = f.Text
+			}
+			if isTable(f.Kind) {
+				if len(f.Cells) == 0 {
+					return nil, fmt.Errorf("object %d: a table needs cells", i+1)
+				}
+				o.Y1 = o.Y0 // fitTable sizes it from its top left
+				if f.X1 == nil {
+					o.X1 = o.X0
+				}
+				clean := strings.NewReplacer("\t", " ", "\n", " ")
+				for _, row := range f.Cells {
+					for c := range row {
+						row[c] = clean.Replace(row[c])
+					}
+					o.Text = append(o.Text, strings.Join(row, "\t"))
+				}
 			}
 			if f.Place != "" {
 				h, v, ok := parsePlace(f.Place)
@@ -380,7 +421,7 @@ func decodeObjects(fs []fileObject) ([]object, error) {
 				return nil, fmt.Errorf("object %d: unknown route %q; it is bend or straight", i+1, f.Route)
 			}
 			if isLine(f.Kind) {
-				o.Route = r
+				o.Route, o.Bends = r, f.Bends
 			}
 			o.Value = val(f.Value)
 			o.normalize()

@@ -205,6 +205,15 @@ var doubleArms = map[rune]uint8{
 	'╦': armL | armR | armD, '╩': armL | armR | armU, '╬': armU | armD | armL | armR,
 }
 
+var heavyArms = map[rune]uint8{
+	'━': armL | armR, '┃': armU | armD, '┏': armR | armD, '┓': armL | armD,
+	'┗': armU | armR, '┛': armU | armL, '┣': armU | armD | armR, '┫': armU | armD | armL,
+	'┳': armL | armR | armD, '┻': armL | armR | armU, '╋': armU | armD | armL | armR,
+}
+
+// dashes are the dashed line's two straight pieces: across, and up and down.
+var dashes = map[rune]uint8{'╌': armL | armR, '╎': armU | armD}
+
 // cell draws one character at pixel (ox, oy). The background is already
 // there.
 func (p *painter) cell(ox, oy int, r rune, fg color.RGBA) {
@@ -213,7 +222,24 @@ func (p *painter) cell(ox, oy int, r rune, fg color.RGBA) {
 	// hline and vline draw a line t pixels thick, centered on y or x.
 	hline := func(x0, x1, y int) { p.rect(ox+x0, oy+y-t/2, ox+x1, oy+y-t/2+t, fg) }
 	vline := func(y0, y1, x int) { p.rect(ox+x-t/2, oy+y0, ox+x-t/2+t, oy+y1, fg) }
-	if arms, ok := lightArms[r]; ok {
+	if _, ok := heavyArms[r]; ok {
+		t *= 2 // hline and vline see it: a heavy line is twice as thick
+	}
+	if arms, ok := dashes[r]; ok {
+		if arms&armL != 0 { // two dashes, each a third of the cell
+			hline(w/12, w*5/12, cy)
+			hline(w*7/12, w*11/12, cy)
+		} else {
+			vline(h/12, h*5/12, cx)
+			vline(h*7/12, h*11/12, cx)
+		}
+		return
+	}
+	arms, light := lightArms[r]
+	if a, ok := heavyArms[r]; ok {
+		arms, light = a, true
+	}
+	if light {
 		if arms&armL != 0 {
 			hline(0, cx+t-t/2, cy)
 		}

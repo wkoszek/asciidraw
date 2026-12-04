@@ -111,7 +111,8 @@ press `Esc` to leave text entry.
   tool but the Pen. The Erase tool does the same with a left drag. With
   the Pen, right-drag rubs out painted cells (see [Pen](#pen)).
 - **`^T`** opens the tool menu: tools (Box, Oval, Line, Arrow, Fill,
-  Pen, Erase, Select), styles (`ascii`, `line`, `round`, `double`), widgets,
+  Pen, Table, Erase, Select), styles (`ascii`, `line`, `round`, `double`,
+  `heavy`, `dashed`), widgets,
   and **Lines and arrows**: how lines run (**bend**, the default, or
   **straight**) and arrowheads (`──>` default, `<──`, `<─>`, or none).
   Navigate with arrow keys, `Space` to select, `Enter` to select and
@@ -141,6 +142,21 @@ Straight lines attach to shapes too, and their ends follow the shapes,
 but they never route around them. Where a slant meets or crosses a box
 edge, the edge stays whole.
 
+### Bends
+
+A line or arrow can bend as many times as you like. Select it, and a
+`+` marks the middle of each stretch. Drag a `+` to pull a new bend out
+of the line there. A selected line shows its bends highlighted; drag one
+to move it. Drag a bend back in line with its neighbors, or onto one,
+and it goes away. Drag the line anywhere else to move it whole, bends
+and all.
+
+Each bend is a corner. A line that bends runs from bend to bend across
+and then up or down, turning at every bend; where an end is attached to
+the side of a shape, it still leaves or reaches that side squarely. A
+straight line runs from bend to bend at any angle. When an attached
+shape moves, the line's ends follow it and the bends stay put.
+
 Where lines and shape borders meet, they join while remaining separate
 shapes. Move one away and the join disappears:
 
@@ -154,8 +170,8 @@ shapes. Move one away and the join disappears:
    └─────┘             │
 ```
 
-Crossing lines form `┼` (`line` and `round`), `╬` (`double`), or `+`
-(`ascii`). A line ending squarely on an edge away from a corner forms a
+Crossing lines form `┼` (`line`, `round` and `dashed`), `╬` (`double`),
+`╋` (`heavy`), or `+` (`ascii`). A line ending squarely on an edge away from a corner forms a
 T (`┤`, `┬`, etc.); start away from the box and end on the edge, or drag
 an endpoint onto the edge. Box borders, window borders, and tall button
 borders all join this way. Where two styles meet, the last-drawn shape
@@ -474,6 +490,47 @@ A preview shows the result. Arrow keys move, `Enter` keeps the slot,
 leaves strokes already painted as they are. The slots are saved with
 the drawing.
 
+### Tables
+
+Pick **Table** from `^T` and click to stamp a table with two columns and
+three rows, or drag to get a table that size, with a column for every
+ten cells of the drag:
+
+```
+┌──────┬────────┐
+│ City │ People │
+├──────┼────────┤
+│ Rome │ 2.8M   │
+│ Oslo │ 0.7M   │
+└──────┴────────┘
+```
+
+Each column is at least as wide as its widest cell. To make room before
+you type, drag a corner of a selected table, like a box's. The opposite
+corner stays put. Wider shares the extra room out evenly among the
+columns. Taller adds empty rows, since a row of text can't stretch, and
+shorter takes empty rows off the bottom. A table never gets narrower than
+its text, never loses a row with text in it, and keeps its width as you
+type. Lines attach to its sides and follow it as it changes size.
+
+Press **`Enter`** on a selected table, or click a cell of one, to type
+in a cell:
+
+| Key | Action |
+|---|---|
+| `Tab` / `⇧Tab` | next / previous cell; past the last cell, a new row |
+| `Enter` | the cell below; past the last row, a new row |
+| arrows, `Home`, `End` | move in the cell, and on to the next one |
+| `^R` / `^L` | add a row below / a column to the right |
+| `^K` / `^W` | delete the row / the column |
+| `Esc` | stop typing |
+
+Pasting text with tabs or new lines, such as cells copied from a
+spreadsheet, fills the cells from the cursor's cell, adding rows and
+columns as needed. **`Space`** on a selected table steps through the
+lines between rows: one under the first row, one between every row, or
+none. `t` changes its style like any shape's.
+
 ### Colors
 
 Select one or more shapes and press **`C`** to open the color dialog. It
@@ -548,6 +605,25 @@ colors in YAML (omitted until modified; omitted slots keep their
 defaults). `^N` keeps the current palette across new drawings. `Esc` in
 the color dialog restores both the palette and the shapes. Undo does not
 revert palette edits.
+
+### Flip and turn
+
+**`f`** flips the selected shapes left to right and **`F`** flips them
+top to bottom. **`r`** turns them a quarter turn clockwise and **`R`**
+counterclockwise. They turn inside the rectangle around the selection,
+which keeps its top left corner.
+
+- A box or oval label moves with its spot: top left becomes top right.
+- Lines keep their bends and their arrowheads, and ends attached to
+  shapes that turned stay attached.
+- Text moves but still reads left to right.
+- A Pen stroke turns cell by cell, and its character turns too where it
+  has a turned twin: `╱` and `╲`, `▀` and `▐`, `┌` and `┐`.
+
+A cell is about twice as tall as it is wide, so a turned drawing looks
+stretched. A box too narrow for its label after a turn grows to fit it.
+Flipping twice, or turning and turning back, gives back the drawing; `^Z`
+undoes any of them.
 
 ### Duplicate
 
@@ -636,7 +712,9 @@ When not typing, these vim-style single-letter commands apply:
 | `x` | delete without modifying clipboard | `Del` |
 | `g` | group or ungroup | `^G` |
 | `v` | toggle Select tool | |
-| `t` | cycle style of selected shapes (`ascii`, `line`, `round`, `double`) | |
+| `t` | cycle style of selected shapes (`ascii`, `line`, `round`, `double`, `heavy`, `dashed`) | |
+| `f` / `F` | flip the selection left to right / top to bottom | |
+| `r` / `R` | turn the selection a quarter turn clockwise / counterclockwise | |
 | `]` / `[` | bring to front / send to back | |
 | `C` | set text and background colors | |
 | `T` | set label position in boxes and ovals | |
@@ -737,6 +815,16 @@ Untitled drawings share `untitled.yaml`, which reloads the next time you
 run `asciidraw` with no arguments. Concurrent untitled sessions share
 this file; the last write wins.
 
+## Preferences
+
+asciidraw remembers how you left it: the tool, the style, the arrowheads,
+bend or straight, the Pen slot, and whether the panel shows. It writes
+them on quit to `~/.config/asciidraw/prefs.yaml`
+(`$XDG_CONFIG_HOME/asciidraw/prefs.yaml` if that is set) and reads them
+on start. A setting it doesn't know, it reports and skips; the rest
+still apply. A drawing's own things, such as its palette and pens, stay
+in the drawing.
+
 ## Files
 
 **`^S`** saves the drawing. It always prompts for a name, prefilled with
@@ -807,6 +895,13 @@ Older `version: 1` files (a top-level `objects` list with no `pages`)
 open as a single page and upgrade to `version: 2` on the next save.
 Export settings from `S` and the Pen's slots (`pens`, when they differ
 from the defaults) are stored in the file as well.
+
+A line's bends are `bends`, in order from start to end, such as
+`bends: [[8, 3], [14, 0]]`. A table has its `x0` and `y0`, and `cells`,
+one row per line, such as `- [City, People]`. Its rows set its height.
+It has an `x1` only when a drag made it wider than its text.
+Its `value` is the lines between rows: 0 under the first row, 1 between
+every row, 2 none.
 
 Opening a `.txt` or `.md` file imports it as a single text shape. For
 Markdown, asciidraw extracts the first backtick-fenced code block, or
