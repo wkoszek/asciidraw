@@ -4,6 +4,31 @@ Each release gets a section here, newest first. `make release` copies the
 section for the tag being released into the GitHub release notes, so write it
 before you tag.
 
+## v0.4.0 (2026-12-04)
+
+- The Table tool draws rows of cells with lines between the columns.
+  Click to stamp one, or drag to get one that size. Press Enter on a
+  selected table, or click a cell, to type in it. Tab and Enter move to
+  the next cell and the one below, and add a row past the last one. ^R
+  and ^L add a row or a column, ^K and ^W delete them. Pasting text with
+  tabs, as from a spreadsheet, fills the cells. Space changes the lines
+  between rows. Drag a corner to make room before you type: wider shares
+  the space among the columns, taller adds empty rows.
+- Lines and arrows bend as often as you like. A selected line shows a
+  `+` in the middle of each stretch; drag it to pull out a bend. Drag a
+  bend to move it, or back in line to drop it. Every bend is a corner,
+  and an end on a shape's side still meets it squarely. The drawing file
+  saves them as `bends`.
+- `f` and `F` flip the selection left to right and top to bottom. `r` and
+  `R` turn it a quarter turn either way. Labels move to the matching spot,
+  lines keep their bends and stay attached, and paint characters turn
+  too: `╱` becomes `╲`.
+- Two new styles: heavy (`┏━┓`) and dashed (`┌╌┐`). `t` and the ^T menu
+  reach them, and PNG and SVG export draw them as real lines.
+- asciidraw remembers the tool, the style, the arrowheads, bend or
+  straight, the Pen slot and the panel. It saves them on quit to
+  `~/.config/asciidraw/prefs.yaml` and reads them on start.
+
 ## v0.3.0 (2026-12-04)
 
 - The Pen paints free-hand with any character. Pick it from ^T, or press
