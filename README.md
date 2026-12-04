@@ -112,13 +112,16 @@ press `Esc` to leave text entry.
   the Pen, right-drag rubs out painted cells (see [Pen](#pen)).
 - **`^T`** opens the tool menu: tools (Box, Oval, Line, Arrow, Fill,
   Pen, Erase, Select), styles (`ascii`, `line`, `round`, `double`), widgets,
-  and **Arrow heads** (`──>` default, `<──`, `<─>`, or none). Navigate
-  with arrow keys, `Space` to select, `Enter` to select and close,
-  `Esc` to close, or click a row. The status bar previews each style.
-  Choosing an arrowhead switches to the Arrow tool and updates any
-  selected arrows.
+  and **Lines and arrows**: how lines run (**bend**, the default, or
+  **straight**) and arrowheads (`──>` default, `<──`, `<─>`, or none).
+  Navigate with arrow keys, `Space` to select, `Enter` to select and
+  close, `Esc` to close, or click a row. The status bar previews each
+  style. Choosing an arrowhead switches to the Arrow tool; choosing bend
+  or straight switches to the Line tool unless the Arrow tool is on.
+  Either one updates any selected lines and arrows.
 - **Hold `Shift`** while dragging a box or oval to constrain it to a
-  square or circle.
+  square or circle. On a straight line, `Shift` snaps it to straight
+  across, straight down, or a clean slant of one row per column.
 
 Because a terminal cell is roughly twice as tall as it is wide, a circle
 10 rows high is about 20 columns wide.
@@ -128,6 +131,15 @@ runs vertically to the release point; drag straight across or down for a
 straight line. Arrows add a head at the end, start, or both. Lines can
 also attach to shapes and route around them automatically (see
 [Attached lines](#attached-lines)).
+
+Pick **straight** under Lines and arrows in `^T` for lines at any angle.
+A straight line runs from the press point to the release point. A slope
+of one row per column draws as `╲` or `╱` all the way (`\` and `/` in
+ascii). A shallower line draws as runs of `─` joined by `╲`; a steeper
+one, as runs of `│`. An arrowhead points the way the line mostly runs.
+Straight lines attach to shapes too, and their ends follow the shapes,
+but they never route around them. Where a slant meets or crosses a box
+edge, the edge stays whole.
 
 Where lines and shape borders meet, they join while remaining separate
 shapes. Move one away and the join disappears:
@@ -309,7 +321,9 @@ unaffected. One `^Z` undoes the move.
 
 In YAML, placement is stored as `place` (e.g., `place: top left`) and
 omitted for center. Arrows similarly store `heads: start`, `heads: both`,
-or `heads: none`, omitting `heads` for the default end arrowhead.
+or `heads: none`, omitting `heads` for the default end arrowhead. A
+straight line or arrow stores `route: straight`; a line that bends
+leaves `route` out.
 
 ### Attached lines
 

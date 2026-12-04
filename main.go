@@ -60,6 +60,7 @@ type app struct {
 	dirty  bool
 	style  int
 	heads  int // index into heads, for new arrows
+	route  int // index into routes, for new lines and arrows
 	tool   int
 	drag   *drag
 	menu   *menu
@@ -135,8 +136,8 @@ func newApp(s tcell.Screen) *app {
 
 func (a *app) reset() {
 	n := newApp(a.s)
-	n.style, n.tool, n.heads, n.showPanel, n.pal = a.style, a.tool, a.heads, a.showPanel, a.pal // a new drawing keeps the palette
-	n.pens, n.pen = a.pens, a.pen                                                               // and the pens
+	n.style, n.tool, n.heads, n.route, n.showPanel, n.pal = a.style, a.tool, a.heads, a.route, a.showPanel, a.pal // a new drawing keeps the palette
+	n.pens, n.pen = a.pens, a.pen                                                                                 // and the pens
 	*a = *n
 }
 
@@ -1106,6 +1107,13 @@ func (a *app) dragTo(x, y int) {
 		} else {
 			o.X0 = x
 		}
+		if o.straight() && a.shift { // the end that stays put anchors the snap
+			if d.h.x1 {
+				x, y = snapStraight(o.X0, o.Y0, x, y)
+			} else {
+				x, y = snapStraight(o.X1, o.Y1, x, y)
+			}
+		}
 		if d.h.y1 {
 			o.Y1 = y
 		} else {
@@ -1139,8 +1147,14 @@ func (a *app) newShape(d *drag) object {
 	if o.Kind == "arrow" {
 		o.Heads = a.heads
 	}
+	if isLine(o.Kind) {
+		o.Route = a.route
+	}
 	if a.shift && o.squarable() {
 		o.X1, o.Y1 = symmetric(d.x0, d.y0, d.x1, d.y1)
+	}
+	if a.shift && o.straight() {
+		o.X1, o.Y1 = snapStraight(d.x0, d.y0, d.x1, d.y1)
 	}
 	if isLine(o.Kind) {
 		a.connect(&o, -1, [2]bool{true, true})
@@ -1294,7 +1308,7 @@ func (a *app) readout() string {
 
 // shiftMark notes in the readout that Shift is keeping a shape symmetric.
 func (a *app) shiftMark(o object) string {
-	if a.shift && o.squarable() && a.drag != nil && a.drag.mode != dMove {
+	if a.shift && (o.squarable() || o.straight()) && a.drag != nil && a.drag.mode != dMove {
 		return " ⇧"
 	}
 	return ""
@@ -1416,8 +1430,10 @@ func (a *app) render() {
 		}
 		drag := "drag: " + tools[a.previewTool()].name + "  " + styles[a.previewStyle()].sample()
 		switch a.previewTool() {
+		case toolLine:
+			drag += a.routeNote(toolLine)
 		case toolArrow:
-			drag += "  heads " + heads[a.previewHeads()].sample
+			drag += "  heads " + heads[a.previewHeads()].sample + a.routeNote(toolArrow)
 		case toolPen:
 			drag = "drag: Pen " + slotKey(a.pen) + "  " + charName(a.pens[a.pen].Char)
 		}

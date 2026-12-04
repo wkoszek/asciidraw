@@ -8,7 +8,7 @@ var helpLeft = []string{
 	"Drawing",
 	"  drag           draw with the tool",
 	"  click          type, or box label",
-	"  ⇧drag          square or circle",
+	"  ⇧drag          square/round/snap",
 	"  right-drag     delete, Pen rubs",
 	"  ^T  L          tools, library",
 	"  1-9 0  e       pen slot, edit it",

@@ -17,11 +17,12 @@ const (
 	itemTool = iota
 	itemStyle
 	itemHead
+	itemRoute
 )
 
 type menuItem struct {
-	kind int // itemTool, itemStyle or itemHead
-	idx  int // into tools, styles or heads
+	kind int // itemTool, itemStyle, itemHead or itemRoute
+	idx  int // into tools, styles, heads or routes
 }
 
 func menuItems() []menuItem {
@@ -35,6 +36,9 @@ func menuItems() []menuItem {
 	for i := shapeTools; i < len(tools); i++ {
 		items = append(items, menuItem{itemTool, i})
 	}
+	for i := range routes {
+		items = append(items, menuItem{itemRoute, i})
+	}
 	for i := range heads {
 		items = append(items, menuItem{itemHead, i})
 	}
@@ -44,6 +48,7 @@ func menuItems() []menuItem {
 func itemOfTool(t int) int  { return indexOf(menuItem{itemTool, t}) }
 func itemOfStyle(s int) int { return indexOf(menuItem{itemStyle, s}) }
 func itemOfHead(h int) int  { return indexOf(menuItem{itemHead, h}) }
+func itemOfRoute(r int) int { return indexOf(menuItem{itemRoute, r}) }
 
 func indexOf(it menuItem) int {
 	for i, m := range menuItems() {
@@ -81,7 +86,10 @@ func (a *app) menuColumns() (left, right []menuLine) {
 	for i := shapeTools; i < len(tools); i++ {
 		right = append(right, tool(i))
 	}
-	right = append(right, menuLine{"", -1}, menuLine{" Arrow heads", -1})
+	right = append(right, menuLine{"", -1}, menuLine{" Lines and arrows", -1})
+	for i, r := range routes {
+		right = append(right, menuLine{fmt.Sprintf(" %s %-6s  %s, %s", mark(i == a.route), r.sample, r.name, r.help), itemOfRoute(i)})
+	}
 	for i, h := range heads {
 		right = append(right, menuLine{fmt.Sprintf(" %s %s  %s", mark(i == a.heads), h.sample, h.name), itemOfHead(i)})
 	}
@@ -157,6 +165,9 @@ func (a *app) previewTool() int {
 		if menuItems()[a.menu.cur].kind == itemHead {
 			return toolArrow
 		}
+		if menuItems()[a.menu.cur].kind == itemRoute && a.tool != toolArrow {
+			return toolLine
+		}
 	}
 	return a.tool
 }
@@ -168,6 +179,15 @@ func (a *app) previewStyle() int {
 		}
 	}
 	return a.style
+}
+
+func (a *app) previewRoute() int {
+	if a.menu != nil {
+		if it := menuItems()[a.menu.cur]; it.kind == itemRoute {
+			return it.idx
+		}
+	}
+	return a.route
 }
 
 func (a *app) previewHeads() int {
@@ -189,12 +209,21 @@ func (a *app) pick(item int) {
 	case itemHead:
 		a.heads, a.tool = it.idx, toolArrow
 		a.restyleHeads()
+	case itemRoute:
+		a.route = it.idx
+		if a.tool != toolArrow {
+			a.tool = toolLine
+		}
+		a.restyleRoute()
 	default:
 		a.tool = it.idx
 	}
 	msg := fmt.Sprintf("Tool: %s, style: %s", tools[a.tool].name, styles[a.style].name)
 	if a.tool == toolArrow {
 		msg += ", heads: " + heads[a.heads].name
+	}
+	if a.tool == toolLine || a.tool == toolArrow {
+		msg += ", " + routes[a.route].name
 	}
 	if a.tool == toolPen {
 		msg = fmt.Sprintf("Tool: Pen %s. 1-9 and 0 pick a slot, e edits it, right-drag rubs out.", slotKey(a.pen))
@@ -222,7 +251,7 @@ func (a *app) menuKey(ev *tcell.EventKey) {
 	n := len(menuItems())
 	inWidgets := func() bool { // in the right column
 		it := menuItems()[m.cur]
-		return it.kind == itemHead || it.kind == itemTool && it.idx >= shapeTools
+		return it.kind == itemHead || it.kind == itemRoute || it.kind == itemTool && it.idx >= shapeTools
 	}
 	switch ev.Key() {
 	case tcell.KeyUp:

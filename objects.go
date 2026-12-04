@@ -28,6 +28,7 @@ type object struct {
 	Layer          int  // 0 to 61, named 0-9, a-z, A-Z; see layers.go
 	Heads          int  // which ends of an arrow get a head; index into heads
 	Char           rune // a paint stroke's character; see pen.go
+	Route          int  // how a line or arrow runs: bends once, or straight; see straight.go
 }
 
 // heads are the ways an arrow can end. The first is the default, so a
@@ -158,7 +159,11 @@ func (o object) draw(c *canvas) {
 			drawWidget(c, o, st)
 		}
 	case "line", "arrow":
-		drawPath(c, o.route(), st, o.headAt(false), o.headAt(true))
+		if o.straight() {
+			drawStraight(c, o.X0, o.Y0, o.X1, o.Y1, st, o.headAt(false), o.headAt(true))
+		} else {
+			drawPath(c, o.route(), st, o.headAt(false), o.headAt(true))
+		}
 	case "paint":
 		o.drawStroke(c)
 	case "text":

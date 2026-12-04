@@ -68,6 +68,11 @@ func (c *canvas) grow(x, y int) {
 	}
 }
 
+// othersLine says whether another shape's line runs through a cell.
+func (c *canvas) othersLine(x, y int) bool {
+	return y >= 0 && y < len(c.arm) && x >= 0 && x < len(c.arm[y]) && c.arm[y][x] != 0 && c.own[y][x] != c.pen
+}
+
 // set puts a plain character in a cell, over whatever was there.
 func (c *canvas) set(x, y int, r rune) {
 	if x < 0 || y < 0 {
@@ -184,7 +189,7 @@ const shapeTools = toolSelect + 1
 var tools = []struct{ name, kind, help string }{
 	{"Box", "box", "drag a box, Shift: square"},
 	{"Oval", "oval", "drag an oval, Shift: circle"},
-	{"Line", "line", "drag a line, bends once"},
+	{"Line", "line", "drag a line, bent or straight"},
 	{"Arrow", "arrow", "line with a head"},
 	{"Fill", "fill", "shade an area ░▒▓█"},
 	{"Pen", "", "paint any character, 1-0"},

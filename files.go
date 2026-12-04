@@ -70,6 +70,7 @@ type fileObject struct {
 	Place string      `yaml:"place,omitempty"` // a label's position, like "top left"; none means centered
 	Layer string      `yaml:"layer,omitempty"` // 0-9, a-z or A-Z; none means 0
 	Heads string      `yaml:"heads,omitempty"` // an arrow's heads: start, both or none; none given means end
+	Route string      `yaml:"route,omitempty"` // a line's or arrow's route: straight; none given means bend
 }
 
 // fileAnchor is an attached line end: the shape's id, the side (left,
@@ -186,6 +187,9 @@ func encodeObjects(objs []object) []fileObject {
 			}
 			if o.Kind == "arrow" && o.Heads > 0 && o.Heads < len(heads) {
 				f.Heads = heads[o.Heads].name
+			}
+			if isLine(o.Kind) && o.Route > 0 && o.Route < len(routes) {
+				f.Route = routes[o.Route].name
 			}
 		}
 		out = append(out, f)
@@ -370,6 +374,13 @@ func decodeObjects(fs []fileObject) ([]object, error) {
 				if f.Kind == "arrow" {
 					o.Heads = h
 				}
+			}
+			r, ok := routeIndex(f.Route)
+			if !ok {
+				return nil, fmt.Errorf("object %d: unknown route %q; it is bend or straight", i+1, f.Route)
+			}
+			if isLine(f.Kind) {
+				o.Route = r
 			}
 			o.Value = val(f.Value)
 			o.normalize()

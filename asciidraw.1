@@ -133,6 +133,8 @@ for a summary of the keys.
 .It drag
 On empty space, draw with the current tool.
 Shift while dragging a box or an oval makes it square or round.
+Shift while dragging a straight line snaps it to straight across, straight
+down, or a slant of one row per column.
 .It click
 On empty space, start typing.
 Inside a box or an oval, type that shape's label.
@@ -143,10 +145,12 @@ Delete every shape the rectangle touches, with any tool but the Pen.
 With the Pen, rub out painted cells.
 .It ^T
 Open the menu of tools (Box, Oval, Line, Arrow, Fill, Pen, Erase, Select),
-widgets, styles (ascii, line, round, double) and arrow heads (end, start,
-both, none).
+widgets, styles (ascii, line, round, double), and lines and arrows: how
+lines run (bend or straight) and arrow heads (end, start, both, none).
 Picking arrow heads also picks the Arrow tool and changes the selected
 arrows.
+Picking bend or straight also picks the Line tool, unless the Arrow tool is
+on, and changes the selected lines and arrows.
 .It L
 Open the library of ready-made pieces, with two tabs: builtin and custom.
 Left and right switch tabs.
@@ -172,6 +176,28 @@ The drawing file saves any choice but the end as
 .Ql heads: both
 or
 .Ql heads: none .
+.Pp
+A straight line, picked under lines and arrows in the ^T menu, runs from
+where you press to where you let go, at any angle.
+A slope of one row per column draws as
+.Sq \[u2572]
+or
+.Sq \[u2571]
+all the way, or
+.Sq \e
+and
+.Sq /
+in ascii.
+A shallower line draws as runs of
+.Sq \[u2500]
+joined by slants, and a steeper one as runs of
+.Sq \[u2502] .
+An arrow head points the way the line mostly runs.
+Straight lines attach to shapes, and their ends follow the shapes, but they
+never route around them.
+Where a slant meets or crosses a box edge, the edge stays whole.
+The drawing file saves a straight line as
+.Ql route: straight .
 .Pp
 To attach a line, press on a shape with the Line or Arrow tool and drag to
 another shape.
