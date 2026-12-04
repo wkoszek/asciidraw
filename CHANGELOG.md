@@ -4,6 +4,30 @@ Each release gets a section here, newest first. `make release` copies the
 section for the tag being released into the GitHub release notes, so write it
 before you tag.
 
+## v0.5.0 (2026-12-04)
+
+- Lines and arrows take labels. Select one, press Enter and type: the
+  label sits on the middle of the line, `──── yes ────>`, and moves and
+  saves with it.
+- Three new shapes: a diamond for decisions, a cylinder for databases,
+  and a note with a folded corner. They take labels and lines attach to
+  them. A diamond grows until its label fits inside its sides. To make
+  room in the ^T menu, styles sit three to a row and arrowheads on one.
+- `^F`, while typing in a table, sets the column left, centered or right.
+- The Pen fills: `b`, then a click fills the area under it. `i` picks up
+  a cell's character and colors into the current slot. Shift-drag paints
+  a straight line.
+- `/` finds text anywhere in the drawing, on every page: loose text,
+  labels, widgets and table cells. `n` and `N` go to the next and
+  previous match.
+- `z` shows the whole page shrunk to fit the window. Move the blue
+  rectangle with the arrow keys, or click, to go somewhere else.
+- Three new exports, drawn from the shapes rather than the characters:
+  PIC for troff and man pages, LaTeX as a TikZ picture, and Graphviz,
+  where shapes are nodes and joined arrows are edges. Tick them on the
+  new Draw row in `S`, or name a `.pic`, `.tex` or `.dot` file with
+  `asciidraw export`.
+
 ## v0.4.0 (2026-12-04)
 
 - The Table tool draws rows of cells with lines between the columns.
