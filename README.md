@@ -1,17 +1,20 @@
 # asciidraw
 
-Draw ASCII mockups in the terminal with your mouse.
+Draw ASCII and Unicode diagrams in the terminal with the mouse.
 
-**Star the repo to help asciidraw get into Homebrew's main list.** Homebrew
-considers a new package once its repo has 225 stars and is 30 days old. If
-it gets in, you'll type `brew install asciidraw` instead of
-`brew install wkoszek/tap/asciidraw`.
+asciidraw turns rough ideas into diagrams without leaving the console.
+You draw in the terminal with the mouse and save to a human-readable
+`.adraw` YAML file.
 
-You drag to make boxes, ovals, lines and arrows. You click to type. You can
-also add widgets, such as buttons, checkboxes, input fields and tabs. Each
-shape stays separate, so you can move it, resize it, copy it or delete it
-later. Save the drawing in an `.adraw` file, and export the picture as
-Markdown, PNG, JPEG, SVG or HTML.
+The text drawings are small and paste cleanly into design docs, code
+comments, issues, or AI prompts (token-efficient). When you need an
+image, export to Markdown, PNG, JPEG, SVG, or HTML.
+
+Drag to draw boxes, ovals, lines, and arrows; click to type. For UI
+mockups, asciidraw includes widgets such as buttons, checkboxes, input
+fields, and tabs. Each shape remains an independent object that you can
+move, resize, copy, or delete. Because `.adraw` is plain YAML, you can
+script around asciidraw and read or write drawings yourself.
 
 ```
 ╭──────────────────╮                ╭────────────────╮
@@ -20,9 +23,8 @@ Markdown, PNG, JPEG, SVG or HTML.
 ╰──────────────────╯
 ```
 
-You need a terminal that passes mouse clicks and drags to programs. I build and
-use asciidraw on macOS in Ghostty. It also runs on Linux, Windows and the
-BSDs.
+Requires a terminal with mouse reporting. Runs on macOS, Linux,
+Windows, and the BSDs.
 
 ## Install
 
@@ -32,11 +34,14 @@ On macOS or Linux, with Homebrew:
 brew install wkoszek/tap/asciidraw
 ```
 
-On Debian, Ubuntu, Fedora, Alpine or Arch, download the `.deb`, `.rpm`,
-`.apk` or `.pkg.tar.zst` file from the
-[releases page](https://github.com/wkoszek/asciidraw/releases) and install it
-with your package manager. The same page has a `.tar.gz` archive for macOS,
-Linux and the BSDs, and a `.zip` for Windows. Each holds the binary.
+Homebrew core accepts repositories with at least 225 GitHub stars and
+30 days of history; once listed, this becomes `brew install asciidraw`.
+
+Prebuilt packages (`.deb`, `.rpm`, `.apk`, `.pkg.tar.zst`) for Debian,
+Ubuntu, Fedora, Alpine, and Arch are on the
+[releases page](https://github.com/wkoszek/asciidraw/releases), along
+with `.tar.gz` archives for macOS, Linux, and the BSDs, and a `.zip`
+for Windows.
 
 With Go 1.24 or newer:
 
@@ -44,91 +49,87 @@ With Go 1.24 or newer:
 go install github.com/wkoszek/asciidraw@latest
 ```
 
-Go puts `asciidraw` in `$GOBIN` if you set it, and in `$(go env GOPATH)/bin`
-otherwise. That is usually `~/go/bin`. Make sure that folder is on your PATH.
+Go installs the binary into `$GOBIN` if set, or `$(go env GOPATH)/bin`
+(usually `~/go/bin`). Ensure that directory is on your `PATH`.
 
-`asciidraw --version` prints the version. `man asciidraw` shows the manual.
-`go install` installs only the binary, without the manual.
+`asciidraw --version` prints the version; `man asciidraw` opens the
+manual. (`go install` installs only the binary, not the man page.)
 
 ## Run
 
 ```sh
-asciidraw              # a new, untitled drawing
-asciidraw mock.adraw   # open a drawing, or start a new one under that name
-asciidraw mock         # the same: opens mock.adraw, or starts it
-asciidraw notes.md     # bring in a picture from Markdown or plain text
+asciidraw              # new untitled drawing
+asciidraw mock.adraw   # open an existing drawing, or create it
+asciidraw mock         # same: opens or creates mock.adraw
+asciidraw notes.md     # import a diagram from Markdown or plain text
 ```
 
-Two commands work without opening the drawing on screen:
+Two subcommands run headlessly without opening the UI:
 
 ```sh
-asciidraw export mock.adraw                # the formats saved in the drawing
-asciidraw export mock.adraw mock.png       # just PNG; also .md, .jpg, .svg or .html
+asciidraw export mock.adraw                # formats enabled in the file
+asciidraw export mock.adraw mock.png       # PNG only; also .md, .jpg, .svg, .html
 asciidraw export --font 16 --theme dark mock.adraw mock.png
 asciidraw convert notes.md notes.adraw     # or notes.yaml
 ```
 
-`export` saves the drawing as Markdown, PNG, JPEG, SVG or HTML. With only
-the drawing named, it writes each format saved in the drawing's export
-settings. The files go in the drawing's folder, such as `mock.md` and
-`mock.png`. These are the same files ^E (Ctrl+E) writes inside asciidraw,
-and `S` picks the formats (see Export). Name an output file to write just
-one format; its extension picks it. Either way, it uses the rest of the
-saved settings. The flags below change them for this run only. They
-don't change the drawing file. Put the flags before the file names:
+`export` renders a drawing to Markdown, PNG, JPEG, SVG, or HTML. With
+one argument, it writes every format enabled in the drawing's export
+settings (`S`) into the drawing's directory (the same files `^E` writes
+interactively; see [Export](#export)). With an output path, it writes
+only the format matching its extension. Flags must precede file names;
+they override saved settings for that run without modifying the file:
 
-- `--font` is the font size in pixels for every format but Markdown.
-  The default is 12.
-- `--theme` is `light` or `dark`.
-- `--pages together` puts all the pages in one file. `--pages split`
-  writes one file per page, named after the page: `mock.png` becomes
-  `mock_page0.png`, `mock_page1.png` and so on. Page names run from `0`
-  to `9`, then `a` to `z`, then `A` to `Z`. Empty pages at the end get no
-  file. If only one page is left, the file keeps the plain name.
+- `--font N`: font size in pixels for non-Markdown formats (default 12).
+- `--theme light|dark`: color theme.
+- `--pages together|split`: write all pages into one file, or one file
+  per non-empty page (`mock_page0.png`, `mock_page1.png`, ...). Page
+  names run `0`-`9`, `a`-`z`, `A`-`Z`. Trailing empty pages are omitted;
+  if only one page remains, the output keeps the plain name.
 
-Use `convert` to turn a Markdown or text file into a drawing, or to
-switch a drawing between `.yaml` and `.adraw`. Between those two, the
-contents stay the same; only the name changes.
+`convert` imports a `.md` or `.txt` file into a drawing, or converts
+between `.yaml` and `.adraw` (the contents are identical; only the file
+name changes).
 
-Both commands write over existing files without asking. They print the
-name of each file they write. `export` never writes over its own input.
-Exporting `notes.md` to Markdown would replace it, so name another output,
-such as `notes-out.md`. The commands exit with 0 when they work, 1 when a
-file can't be read or written, and 2 for a wrong extension, a bad flag, or
-an output that is the input file.
+Both subcommands overwrite existing files without prompting and print
+each path written. `export` refuses to overwrite its own input (to
+export `notes.md` to Markdown, name another output such as
+`notes-out.md`). Exit codes: `0` on success, `1` on I/O error, `2` on
+invalid flags, unknown extensions, or input/output collision.
 
-In this README, `^T` means Ctrl+T.
+**Notation:** `^T` means `Ctrl+T`. Uppercase keys (`L`, `C`, `T`, `S`,
+`H`, `K`) mean `Shift`. Single-letter commands apply when not typing;
+press `Esc` to leave text entry.
 
 ## Drawing
 
 - **Drag** on empty space to draw with the current tool.
-- **Click** on empty space to type. Enter starts a new line. Esc stops
-  typing. With the Erase tool, a click deletes instead. Inside a box or an
-  oval, a click starts typing that shape's label; see Labels below.
-- **Right-drag** a rectangle to delete every shape it touches. This works
-  with any tool. The Erase tool does the same with a left drag.
-- **^T** opens the menu. Pick a tool (Box, Oval, Line, Arrow, Fill, Erase, Select) and a
-  style (ascii, line, round, double). Use the up and down arrows to move,
-  Space to pick, Enter to pick and close, and Esc to close. You can also
-  click a row. The status bar shows a sample of each style before you pick
-  it. Under the widgets, **Arrow heads** picks where an arrow gets a head:
-  on the end (`──>`, the default), the start (`<──`), both (`<─>`) or
-  neither. Picking one also picks the Arrow tool, and changes any arrows
-  that are selected.
-- **Shift** while you drag a box or an oval makes it square or round.
+- **Click** on empty space to type (`Enter` for a new line, `Esc` to
+  finish). With the Erase tool, a click deletes instead. Clicking inside
+  a box or oval edits its label (see [Labels](#labels)).
+- **Right-drag** a rectangle to delete every shape it touches, from any
+  tool. The Erase tool does the same with a left drag.
+- **`^T`** opens the tool menu: tools (Box, Oval, Line, Arrow, Fill,
+  Erase, Select), styles (`ascii`, `line`, `round`, `double`), widgets,
+  and **Arrow heads** (`──>` default, `<──`, `<─>`, or none). Navigate
+  with arrow keys, `Space` to select, `Enter` to select and close,
+  `Esc` to close, or click a row. The status bar previews each style.
+  Choosing an arrowhead switches to the Arrow tool and updates any
+  selected arrows.
+- **Hold `Shift`** while dragging a box or oval to constrain it to a
+  square or circle.
 
-A terminal cell is about twice as tall as it is wide. So a circle 10 rows
-tall is about 20 columns wide.
+Because a terminal cell is roughly twice as tall as it is wide, a circle
+10 rows high is about 20 columns wide.
 
-A line goes sideways from where you press, turns once, then goes up or down
-to where you let go. Drag straight across or straight down for a line with
-no turn. An arrow is the same line with a head on the end, the start or
-both; see ^T above. A line can also
-attach to shapes and follow them when they move. An attached line picks its
-own turns; see Attached lines below.
+A loose line runs horizontally from the press point, makes one turn, and
+runs vertically to the release point; drag straight across or down for a
+straight line. Arrows add a head at the end, start, or both. Lines can
+also attach to shapes and route around them automatically (see
+[Attached lines](#attached-lines)).
 
-Where lines and shape edges meet, they join instead of one covering the
-other. The shapes stay separate: move one away, and the join goes away.
+Where lines and shape borders meet, they join while remaining separate
+shapes. Move one away and the join disappears:
 
 ```
 ┌─────┐             ┌─────┐
@@ -140,21 +141,21 @@ other. The shapes stay separate: move one away, and the join goes away.
    └─────┘             │
 ```
 
-Lines that cross make a cross: `┼` in the line and round styles, `╬` in
-double, and `+` in ascii. A line that ends square on a box's edge, away from
-its corners, makes a T, such as `┤` or `┬`. To get one, start the line away
-from the box and end it on the edge, or drag one of its ends onto the edge.
-Box edges, window borders and tall button borders all join this way. When
-two styles meet, the shape drawn last picks the style of the join.
+Crossing lines form `┼` (`line` and `round`), `╬` (`double`), or `+`
+(`ascii`). A line ending squarely on an edge away from a corner forms a
+T (`┤`, `┬`, etc.); start away from the box and end on the edge, or drag
+an endpoint onto the edge. Box borders, window borders, and tall button
+borders all join this way. Where two styles meet, the last-drawn shape
+determines the join style.
 
-Arrowheads, text, labels and the curves of ovals don't join. Each covers
-whatever was drawn before it, and anything drawn later covers it. The
-Markdown export shows the joins just as the screen does.
+Arrowheads, text, labels, and oval curves do not join; they paint in
+stacking order. Markdown export preserves joins exactly as shown.
 
 ## Widgets
 
-Widgets are ready-made UI parts. There are nine: button, checkbox, radio
-button, input field, dropdown, tabs, progress bar, scrollbar and window.
+Nine ready-made UI widgets are available: button, checkbox, radio
+button, input field, dropdown, tabs, progress bar, scrollbar, and
+window.
 
 ```
 button   checkbox           radio        dropdown
@@ -168,101 +169,95 @@ tabs
 │      └──────────┴───────┘
 ```
 
-The ^T menu lists the widgets in a second column, to the right of the
-tools. Pick one and close the menu with Esc. Then click empty space to place
-the widget at its default size, or drag to set its size. Drag a widget's
-corner later to resize it.
+Widgets sit in the right column of the `^T` menu. Pick one, close the
+menu with `Esc`, then click empty space for its default size or drag to
+size it. Drag a corner later to resize.
 
-Some widgets limit their size. A checkbox or a radio button is always one
-row, as wide as its label. A button is one row, unless you drag it 3 or more
-rows tall; then it becomes a box with the label in the middle.
+Some widgets constrain their height: checkboxes and radio buttons are
+always one row high and fit their label. Buttons are one row high unless
+dragged to 3 or more rows, where they become a bordered box with a
+centered label.
 
-To change a widget, click it to select it:
+Click a widget to select it:
 
-- **Enter** lets you edit its label. You type in the status bar, Enter
-  saves, and Esc cancels. For tabs, type the names with commas between
-  them. For a progress bar or a scrollbar, type a number from 0 to 100. On
-  a scrollbar it sets where the handle sits.
-- **Space** checks or unchecks a checkbox or radio button, or makes the next
-  tab the active one. On a progress bar or scrollbar it adds 10, and after
-  100 it goes back to 0.
+- **`Enter`** edits its value in the status bar (`Enter` saves, `Esc`
+  cancels). For tabs, separate names with commas. For a progress bar or
+  scrollbar, enter a number from 0 to 100 (handle position on a
+  scrollbar).
+- **`Space`** toggles a checkbox or radio button, advances the active
+  tab, or adds 10 to a progress bar or scrollbar (wrapping from 100 back
+  to 0).
 
-Radio buttons don't know about each other. Checking one leaves the others as
-they are.
+Radio buttons are independent; checking one does not uncheck others.
 
-A window's inside is empty space. To draw in it, switch to a drawing tool
-such as Box first; with the Window tool still picked, a click places another
-window. Shapes inside a window don't move with it unless you group them
-with the window (see Groups below).
+A window's interior is empty space. Switch to a drawing tool such as Box
+before drawing inside it; while Window is active, clicking places another
+window. Shapes inside a window do not move with it unless grouped (see
+[Groups](#groups)).
 
-A new widget uses the style picked in the menu, and keeps it. In the ascii
-style it uses only plain characters, such as `#` and `.` for a progress bar.
-Widgets export to Markdown like everything else.
+New widgets inherit the active style and keep it. In `ascii`, widgets
+use plain characters such as `#` and `.` for progress bars. Widgets
+export to Markdown like any other shape.
 
 ## The library
 
-**L** (Shift-l) opens the library of ready-made pieces. If you're typing
-text, press Esc first. The window has two tabs, `[ builtin | custom ]`.
-Left and right switch tabs, and up and down pick a piece. The right side
-shows a preview. Esc closes the window.
+**`L`** opens the library of reusable pieces with two tabs,
+`[ builtin | custom ]`. Left and Right switch tabs, Up and Down select a
+piece, the right pane shows a preview, and `Esc` closes the dialog.
 
-Enter drops the piece where the mouse last was on the drawing, before
-you opened the library. The piece stays selected as one group, so you
-can drag it into place. ^Z takes it back out. With the mouse, click a
-name to pick it, and click it a second time to add it.
+`Enter` inserts the piece at the last pointer position on the canvas. It
+stays selected as one group so you can drag it into place; `^Z` removes
+it. With the mouse, click once to preview and a second time to insert.
 
-The builtin tab has pieces for web apps:
+The `builtin` tab provides five web UI templates:
 
-- a login dialog
-- a register dialog
-- an empty browser window with an address bar
-- a web app with four panes: a sidebar, a list, the content and a right
-  sidebar
-- an open file dialog
+- login dialog
+- register dialog
+- empty browser window with an address bar
+- four-pane web app (sidebar, list, content, right sidebar)
+- open file dialog
 
-The custom tab shows your own pieces, from `~/.config/asciidraw/library/`
-(or `$XDG_CONFIG_HOME/asciidraw/library/` if you set that). asciidraw
-makes the folder the first time you press L. Each file is one piece:
+The `custom` tab reads `~/.config/asciidraw/library/` (or
+`$XDG_CONFIG_HOME/asciidraw/library/`), created the first time you press
+`L`. Each file defines one piece:
 
-- An `.adraw` file is a drawing, the same YAML that ^S saves. Only
-  its first page is used. `.yaml` files work too.
-- A `.txt` file becomes one text shape, with the whole file in it.
-- An `.md` file becomes one text shape too. It holds the first code block
-  fenced with backticks, or the whole file if there is no such block.
+- `.adraw` or `.yaml`: a drawing file (first page only).
+- `.txt`: a single text shape containing the whole file.
+- `.md`: a single text shape containing the first backtick-fenced code
+  block, or the whole file if none exists.
 
-A file asciidraw can't read stays in the list, and the preview says why.
-The library reads the folder each time you press L, so new files show up
-without a restart.
+Unreadable files remain listed with the reason shown in the preview. The
+directory is re-read every time you open the library, so new files
+appear without restarting.
 
-To make a piece, draw it, press ^S and save it into that folder,
-such as `~/.config/asciidraw/library/card.adraw`. The list shows the file
-name with dashes turned into spaces. Pieces are listed in file name
-order, so a number and a dash in front set the order: `1-card.adraw`
-shows as `card`. Pad numbers with zeros past nine, as in `01-card.adraw`,
+To create a custom piece, draw it and save it with `^S` into the library
+directory (for example, `~/.config/asciidraw/library/card.adraw`).
+Dashes display as spaces. Entries sort by file name; a leading number
+and dash set the order without appearing in the name (`1-card.adraw`
+displays as `card`). Zero-pad numbers past nine (`01-card.adraw`),
 since `10-` sorts before `2-`.
 
-## Changing shapes
+## Editing shapes
 
-- **Click** a shape to select it. Click selected text again to type in it.
-- **Enter** on a selected box, oval or text also starts typing in it. The
-  cursor starts after the last letter.
-- **While you type,** the arrow keys move the cursor, not the shape. Home
-  and End jump to the start and end of the line. Letters go in at the
-  cursor. Backspace deletes the letter before it, and Delete the letter
-  after it. Enter in the middle of a line splits it in two.
+- **Click** a shape to select it; click selected text again to edit it.
+- **`Enter`** on a selected box, oval, or text shape starts editing with
+  the cursor at the end.
+- **While typing**, arrow keys move the cursor rather than the shape,
+  `Home` and `End` jump to the line ends, characters insert at the
+  cursor, `Backspace` and `Delete` erase before and after it, and
+  `Enter` splits the line.
 - **Drag** a shape's edge to move it.
-- **Drag** a box corner, or either end of a line, to resize it. An oval has
-  no corners you can see, so a selected oval shows `+` where they are.
-- **Tab** and **Shift-Tab** step through the shapes. The arrow keys nudge
-  the selected one.
+- **Drag** a box corner or a line endpoint to resize it. A selected oval
+  marks its invisible bounding corners with `+`.
+- **`Tab` / `Shift+Tab`** cycle through shapes; arrow keys nudge the
+  selection.
 
 ### Labels
 
-A box or an oval can have a label. Pick the Box, Oval, Line or Arrow tool,
-then click the empty space inside a box or an oval and type. Enter starts a
-new line and Esc stops typing. The label sits in the middle of the shape,
-unless you move it with **T** (Shift-t; see Label position below). Move,
-copy or delete the shape, and the label goes with it.
+With the Box, Oval, Line, or Arrow tool active, click the empty interior
+of a box or oval to type a label (`Enter` for a new line, `Esc` to
+finish). Labels default to centered (`T` changes placement) and move,
+copy, and delete with their shape.
 
 ```
 +-----------+
@@ -272,28 +267,26 @@ copy or delete the shape, and the label goes with it.
 +-----------+
 ```
 
-If the label outgrows the shape, the shape grows right and down to fit.
-You can't drag a shape smaller than its label. Deleting letters doesn't
-shrink it back; drag a corner for that.
+If a label outgrows its shape, the shape expands right and down to fit.
+You cannot drag a shape smaller than its label, and deleting text does
+not shrink it back; drag a corner for that.
 
-To change a label, click the shape to select it, then click a letter of its
-label. If the shape is in a group, click it once more first. You can also
-select it and press Enter. Either way, the cursor starts after the last
-letter, and you edit as with any text (see Changing shapes).
-Backspace over every letter, and the label is gone; the shape stays.
+To edit an existing label, select the shape and click a character in the
+label (if grouped, click once more first), or select it and press
+`Enter`. Backspacing all characters removes the label while leaving the
+shape intact.
 
-The shape list on the right shows each label next to its shape. Widgets
-have labels too, but you edit those in the status bar; see Widgets above.
+The side panel lists labels alongside their shapes. Widget labels edit
+in the status bar (see [Widgets](#widgets)).
 
-To add text that isn't part of the shape, Shift-click the empty space
-inside it. That text is a shape of its own, and it doesn't move with the box
-unless you group them (see Groups below).
+To place independent text inside a shape, `Shift+click` its empty
+interior. That text is a separate shape and does not move with the box
+unless grouped.
 
 #### Label position
 
-Select a box or an oval and press **T** (Shift-t) to choose where its
-label sits. Press Esc first if you're typing. A small window opens with
-nine buttons:
+Select one or more boxes or ovals and press **`T`** to open a 3x3
+placement picker:
 
 ```
 [ top left    ] [ top center    ] [ top right    ]
@@ -301,47 +294,39 @@ nine buttons:
 [ bottom left ] [ bottom center ] [ bottom right ]
 ```
 
-The arrow keys move between the buttons, and the label moves with them, so
-you see each spot on the shape. Enter keeps the new spot. Esc puts the
-label back where it was before you pressed T. A click on a button picks
-it and closes the window. A click outside the window keeps the spot the
-arrows reached.
+Arrow keys preview each position live on the canvas. `Enter` accepts,
+`Esc` restores the original position, clicking a button picks and
+closes, and clicking outside keeps the arrow-selected position. The
+number keys work like a keypad (`7` top left, `5` center, `3` bottom
+right) to pick and close in one keystroke.
 
-The number keys work like a keypad: `7` is top left, `5` is center and `3`
-is bottom right. One press picks the spot and closes the window.
+Left- and right-aligned labels leave one blank column from the border;
+inside ovals, labels sit slightly farther in to clear the curve. If a
+label fills its shape, alignment takes effect once you enlarge the
+shape. Lines, widgets, and standalone text in the selection are
+unaffected. One `^Z` undoes the move.
 
-A label on the left or right keeps one blank column from the border. In an
-oval, the label stays inside the curve, so it sits a little farther in. If
-the label fills the shape, it has no room to move and stays centered; give
-the shape more room and it moves to the spot you picked. Every selected box
-and oval gets the same spot. Lines, widgets and loose text in the selection
-stay as they are. One ^Z undoes the move.
-
-The YAML saves the spot as `place`, such as `place: top left`. When you
-pick center, the file has no `place`.
-
-An arrow saves its heads the same way: `heads: start`, `heads: both` or
-`heads: none`. An arrow with a head on its end, the default, has no
-`heads`.
+In YAML, placement is stored as `place` (e.g., `place: top left`) and
+omitted for center. Arrows similarly store `heads: start`, `heads: both`,
+or `heads: none`, omitting `heads` for the default end arrowhead.
 
 ### Attached lines
 
-Pick Line or Arrow. Press on a shape and drag to another shape. Both
-shapes light up while you drag, and when you let go each end attaches. With
-these two tools a press on a shape starts a line; it doesn't move the shape.
-A click on a shape's border without a drag still selects it. Lines attach
-to boxes and widgets, and to the rectangle around an oval. Text and other
-lines don't take attachments.
+With the Line or Arrow tool, press on one shape and drag to another.
+Both shapes highlight during the drag and attach on release. With these
+tools, pressing on a shape starts a line rather than moving it; clicking
+a border without dragging still selects the shape. Lines attach to
+boxes, widgets, and oval bounding boxes, not to text or other lines.
 
-Where you press or let go decides where the end lands:
+Attachment point depends on where you press or release:
 
-- On a shape's edge, or the empty cell just outside it, the end stays
-  right there.
-- Anywhere further inside, the end moves to the middle of the side that
-  faces the other end. A plain end joins the edge as a tee. An
-  arrowhead sits just outside the edge, where you can see it.
-- If both ends are inside the same shape, the line stays loose. That is how
-  you draw a line inside a box.
+- On an edge, or the empty cell just outside it: stays at that exact
+  cell.
+- Farther inside: snaps to the midpoint of the side facing the other
+  end. A plain end joins as a T; an arrowhead sits one cell outside so
+  it stays visible.
+- Both ends inside the same shape: remains loose, so you can draw lines
+  inside boxes.
 
 ```
 ╭─────────╮
@@ -351,21 +336,16 @@ Where you press or let go decides where the end lands:
                                      ╰─────────╯
 ```
 
-Move or resize the shape, and the end follows. It stays on the same side, at
-the same spot along it. If the side gets too short for that spot, the end
-moves to the end of the side.
+When a shape moves or resizes, attached endpoints keep their side and
+offset, clamped if the side shrinks.
 
-The line picks its turns from where its ends are attached:
+Attached lines route from their endpoint sides:
 
-- If one end is on a left side and the other on a right side, it turns
-  twice, halfway between them, as above.
-- If one end is on a top and the other on a bottom, it turns twice,
-  halfway between them.
-- If one end is on a left or right side and the other on a top or bottom,
-  it turns once.
-- If both ends are on the same kind of side, such as two tops, it makes a
-  U. It leaves both shapes the same way, runs two cells past the end that
-  sticks out further, and comes back:
+- **Left to right, or top to bottom:** two turns at the midpoint, as
+  above.
+- **Horizontal side to vertical side:** one turn.
+- **Matching sides (such as two tops):** a U-bend extending two cells
+  past the farther endpoint:
 
 ```
     +-----------------+
@@ -376,413 +356,357 @@ The line picks its turns from where its ends are attached:
   +---+             +---+
 ```
 
-  To get one, start just above one box and end just above the other.
+  To draw one, start just above one box and end just above the other.
 
-To change what a line is attached to:
+Modifying attachments:
 
-- Drag one of its ends onto a shape to attach that end. If the line is in a group, click it twice first, so that it is
-  selected alone.
-- Drag an end away from its shape to detach it. Moving the whole line by
-  itself, with the mouse or the arrow keys, checks both ends again where
-  the line lands.
-- Select a line and its shapes and move them together, and the line stays
-  attached.
-- Deleting a shape detaches only that end. The line stays, and may turn
-  differently.
-- A pasted line stays attached only to shapes pasted along with it.
+- Drag an endpoint onto a shape to attach it (click twice first if the
+  line is grouped).
+- Drag an endpoint away from its shape to detach it. Moving a line on
+  its own (by mouse or arrow keys) re-evaluates both ends at the new
+  position.
+- Moving a line together with its shapes preserves attachments.
+- Deleting a shape detaches only that end; the line stays and may
+  re-route.
+- Pasting a line keeps attachments only to shapes pasted with it.
 
-Attachments are saved with the drawing, and undo puts them back.
+Attachments are saved in the file and restored by undo.
 
 ### The panel
 
-The panel on the right lists every shape. Hover over a row to light up its
-shape. Click a row to select its shape. Shift-click rows to add or remove
-shapes. Drag a row up or down to move its shape in the stacking order (see
-Stacking order below). **^O** hides or shows the panel. It also hides when
-the window is narrower than 72 columns.
+The right-hand panel lists every shape. Hover over a row to highlight
+its shape, click to select, `Shift+click` to toggle selection, and drag
+rows up or down to change stacking order. **`^O`** toggles the panel; it
+hides automatically when the terminal is narrower than 72 columns.
 
 ### Stacking order
 
-Shapes are drawn in the order of the panel's list, top to bottom, so a
-shape lower in the list covers the ones above it.
+Shapes render in panel order, top to bottom, so lower rows paint over
+higher ones.
 
-- **]** moves the selected shapes to the front, which is the bottom of the
-  list. **[** moves them to the back, the top of the list. A grouped shape
-  moves with its group.
-- Drag a row down in the panel to put its shape just below the row you drop
-  it on, or up to put it just above.
+- **`]`** brings selected shapes to the front (bottom of the list);
+  **`[`** sends them to the back (top of the list). Grouped shapes move
+  with their group.
+- Drag a panel row down to place it below the drop target, or up to
+  place it above.
 
 ### Layers
 
-Each page has up to 62 layers, named like pages: `0` to `9`, then `a` to
-`z`, then `A` to `Z`. Every shape sits on one layer, `0` unless you move
-it. Higher layers draw on top of lower ones, so a shape on layer `2`
-covers one on layer `0`. Within a layer, shapes stack as described under
-Stacking order: `]` brings a shape to the front of its own layer, and `[`
-sends it to the back.
+Each page supports up to 62 layers, named `0`-`9`, `a`-`z`, `A`-`Z`.
+Every shape belongs to one layer (`0` by default). Higher layers draw
+over lower ones; `]` and `[` reorder shapes within their own layer.
 
-One layer is the current layer, `0` at first. Shapes you draw, paste or
-add from the library go on it. ^D keeps each copy on the layer of the
-shape it copies.
+New, pasted, and library shapes land on the current layer (`0`
+initially). `^D` keeps each duplicate on its source shape's layer.
 
-Each key below takes a layer name as a second key. For example, `l2`
-means press `l`, then `2`. Esc cancels.
+Layer commands take a single-character layer name as a second key (for
+example, `l2`; `Esc` cancels):
 
-- **l** moves the selected shapes to that layer, on top of its other
-  shapes, and makes it the current layer. With nothing selected, it only
-  changes the current layer.
-- **H** hides a layer, or shows it again. A hidden layer isn't drawn,
-  and you can't click its shapes. Exports leave it out.
-- **K** locks a layer, or unlocks it. A locked layer is drawn and
-  exported, but clicks go through it to the shapes below. Select all
-  (^A), Tab and the selection box skip its shapes, and so does a click on
-  a group with members on it. Lock a background so you can draw over it
-  without moving it by accident.
+- **`l` + name**: move selected shapes to the top of that layer and
+  make it current (with nothing selected, switch current layer only).
+- **`H` + name**: hide or show a layer. Hidden layers are not drawn,
+  clickable, or exported.
+- **`K` + name**: lock or unlock a layer. Locked layers are drawn and
+  exported, but clicks pass through to shapes beneath them. `^A`, `Tab`,
+  marquee selection, and clicks on groups containing locked members skip
+  them. Lock a background layer to draw over it safely.
 
-If the current layer is hidden or locked, asciidraw says so: new shapes
-there would be invisible, or impossible to pick.
+asciidraw warns if the current layer is hidden or locked.
 
-In the panel, the `L` column shows each shape's layer. A row is dim when
-its shape's layer is hidden, and the layer name is red when it is
-locked. You can't select those rows. The status bar shows the current
-layer and which layers are hidden or locked, such as
-`layer 2 hide:5 lock:0`, whenever any of that differs from plain layer
-`0`.
+In the panel, the `L` column shows each shape's layer: dim when hidden,
+red when locked, and unselectable in either state. Whenever layer state
+differs from plain layer `0`, the status bar reports it (for example,
+`layer 2 hide:5 lock:0`).
 
-^Z undoes moving shapes to a layer. It doesn't undo hiding or locking,
-but both are saved with the drawing. Each page has its own layers:
-hiding layer `2` on one page leaves the other pages alone.
+`^Z` undoes moving shapes between layers, not hiding or locking. Both
+flags save per page.
 
 ### Fill
 
-The Fill tool shades a rectangle: drag one, as you would a box. A new fill
-goes to the back, behind everything else. To change it, click a part of it
-that shows, or its row in the panel. Then press **Space** or `t` for the
-next shade. Each press steps through `░ ▒ ▓ █`, then the plain `. : % #`,
-then back to `░`. These are standard characters, so no special font is
-needed. A fill never blocks clicks meant for a box on top of it: a click
-inside the box still types the box's label.
+Drag a rectangle with the Fill tool to shade an area. New fills go to
+the back. Select a fill by clicking a visible part or its panel row,
+then press **`Space`** or **`t`** to cycle shades: `░ ▒ ▓ █`, then ASCII
+`. : % #`, then back to `░`. All are standard characters requiring no
+special font. Fills never intercept clicks meant for a box above them.
 
 ### Colors
 
-Select one or more shapes and press **C** (Shift-c). If you're typing a
-label, press Esc first. A small panel opens with three rows, from top to
-bottom: **Text** for a shape's lines and letters, **Back** for its
-background, and **Pal**, a palette of 16 colors of your own.
+Select one or more shapes and press **`C`** to open the color dialog. It
+has three rows: **Text** (lines and letters), **Back** (background), and
+**Pal** (your 16-color palette).
 
-- The up and down arrow keys move between rows. The left and right arrow
-  keys move along a row, and the selected shapes take on each color as you
-  go. You can also click a color.
-- Enter keeps the colors. Esc puts the old ones back. A click outside the
-  color panel also keeps them.
-- Every selected shape gets the colors, including every shape in a
-  selected group. Changing only the Text row leaves each shape's
-  background as it was, and the other way around.
+- Up and Down move between rows; Left and Right preview colors live on
+  the selected shapes (mouse clicks also work).
+- `Enter` keeps the changes, `Esc` restores the originals, and clicking
+  outside keeps them.
+- Changes apply to all selected shapes, including group members. Text
+  and background colors change independently.
 
-The Text and Back rows each have ten choices. The first, shown as `··`, is
-the default: your terminal's normal text and background. Pick it to take a
-color off. The others are black, red, green, yellow, blue, magenta, cyan,
-white and gray. They come from your terminal's theme, so red in one theme
-can look different in another.
+Text and Back each offer ten built-in choices: `··` (terminal default,
+removing any explicit color) plus black, red, green, yellow, blue,
+magenta, cyan, white, and gray, drawn from your terminal's theme.
 
-For any other color, press `#` in the color panel. The status bar asks for
-a hex color, with the `#` already typed. Type three or six hex digits
-(0-9, a-f), such as `ff8800`, or `f80` for short, and press Enter. If the
-row already has a hex color, its code is typed in for you; Backspace erases
-it. Esc cancels, and a code that isn't a color is refused.
+For an exact color, press **`#`** in the dialog. The status bar prompts
+for 3 or 6 hex digits (`ff8800` or `f80`, with `#` prefilled); press
+`Enter` to apply. If the row already uses a hex color, its code is
+prefilled for editing (`Backspace` erases, `Esc` cancels, invalid codes
+are rejected). On Text and Back, the hex color appears as an extra
+swatch at the end of the row (one per row; a new hex color replaces it).
+24-bit terminals such as Ghostty render hex colors accurately; others
+fall back to the nearest supported color.
 
-On the Text and Back rows, the hex color goes in an extra swatch at the end
-of the row. The arrow keys can reach it again. Each row has one such
-swatch, so a second hex color replaces the first.
+Backgrounds fill the interior of boxes, windows, and oval curves. On
+lines, text, fills, and widgets, the background sits only behind the
+characters.
 
-Ghostty, which supports 24-bit color, shows hex colors exactly. Terminals
-without it show the nearest color they have.
+A selected shape displays the selection highlight for its foreground
+while keeping its background. Deselect, or open `C`, to inspect true
+foreground colors. The side panel displays a swatch beside each colored
+shape.
 
-A background fills the inside of a box or a window, and the inside of an
-oval's curve. For white letters on a blue box, set Text to white and Back
-to blue. On lines, text, fills and widgets, the background goes only behind
-the characters themselves.
+Colors work in every style, including `ascii`. Undo restores previous
+colors in one step; copy, paste, and `^D` preserve them. Markdown export
+drops colors.
 
-A selected shape shows its lines and letters in the selection color, but
-its background stays. To see a shape's real text color, click away, or
-open the color panel, which shows the real colors while it is open. The
-panel on the right shows a small swatch next to each colored shape.
-
-Colors work in every style, ascii included. Undo puts back the colors a
-shape had before, in one step, and copy, paste and ^D keep them. The
-Markdown export keeps the characters and drops the colors.
-
-The YAML stores them as `fg` for the text color and `bg` for the
-background: named colors by name, such as `fg: red`, and hex colors in
-quotes, such as `fg: "#ff8800"`. Keep the quotes, since YAML reads a bare
-`#` as the start of a comment. When you edit a file by hand, `#FF8800` and
-`#f80` work too; asciidraw stores them as `#ff8800`.
+YAML stores `fg` and `bg` by name (`fg: red`) or quoted hex
+(`fg: "#ff8800"`). Keep the quotes so YAML does not treat `#` as a
+comment. Hand-edited `#FF8800` and `#f80` are accepted and normalized to
+`#ff8800`.
 
 #### Your palette
 
-The Pal row holds 16 colors. It starts with four grays and twelve bright
-colors.
+The `Pal` row holds 16 customizable colors (four grays and twelve bright
+colors by default).
 
-A palette color goes on the text or the background. Which one depends on
-how you got to the Pal row. Press down from Back, and it colors the
-background. Press up from Text, which wraps around to the bottom, and it
-colors the text. The line under the palette says which one it is. On the
-Pal row, Space switches to the other one and puts the color there. With
-the mouse, click the word Text or Back, then click a palette color.
+A palette swatch applies to either Text or Back depending on how you
+entered the row: pressing Down from Back targets the background;
+pressing Up from Text (wrapping to the bottom) targets text. The line
+below the palette shows the active target. Press `Space` on `Pal` to
+switch target and apply, or click `Text` or `Back` before clicking a
+swatch.
 
-To change a palette color, move to it and press `p`, or click
-**[ p Palette ]**. A grid of ready-made colors opens above the panel. It
-has 19 columns. The first runs from white through gray to black, and the
-other 18 are hues, each in six shades from light at the top to dark at the
-bottom. The arrow keys move through the grid, and the shapes show each
-color as you go.
+To edit a palette slot, highlight it and press **`p`** (or click
+**[ p Palette ]**). A 19-column color grid opens above the dialog: one
+column of grays from white to black, and 18 hues in six shades from
+light to dark. Arrow keys preview live:
 
-- Enter, Space or a click on a color puts it in the palette and closes the
-  grid. Press Enter again to keep it on the shapes.
-- Esc, or a click anywhere off the grid, closes the grid and leaves the
-  palette color as it was.
-- On the Pal row, `#` lets you type a hex code for that palette color.
+- `Enter`, `Space`, or a click updates the palette slot and closes the
+  grid (`Enter` again keeps the color on the shapes).
+- `Esc` or a click outside closes the grid without changing the slot.
+- Pressing `#` on the `Pal` row enters a hex code for that slot.
 
-A shape keeps its own copy of a color. Changing a palette color later
-doesn't recolor shapes you already colored with it.
+Shapes store their own copy of each color; changing a palette slot later
+does not recolor existing shapes.
 
-The palette is saved with the drawing, as a list called `palette` in the
-YAML. The file has no `palette` list until you change a color. The list
-takes up to 16 colors, by name or as quoted hex codes, and any it leaves
-out keep their starting colors.
-
-^N (new drawing) keeps the palette, so the next drawing starts with the
-same colors. Esc on the color panel puts back the palette along with the
-shapes' colors. Undo doesn't change the palette.
+Custom palettes save as a `palette` list of up to 16 named or quoted hex
+colors in YAML (omitted until modified; omitted slots keep their
+defaults). `^N` keeps the current palette across new drawings. `Esc` in
+the color dialog restores both the palette and the shapes. Undo does not
+revert palette edits.
 
 ### Duplicate
 
-**^D** copies the selected shapes and puts the copy two columns right and
-one row down. Don't confuse it with `d`, which cuts. The copies are
-selected, so you can drag them where they go. Copied groups and lines
-attached among the copies stay that way. Duplicating doesn't touch the
-clipboard, so what you copied with `y` is still there.
+**`^D`** duplicates the selected shapes 2 columns right and 1 row down
+(`d` cuts). The duplicates remain selected so you can move them into
+place, preserving internal groups and attachments without touching the
+clipboard.
 
-## Selecting several shapes
+## Selecting multiple shapes
 
-- **Shift-click** a shape to add it to the selection. Shift-click it again
-  to take it out. This doesn't work with the Erase tool, where a click
-  deletes.
-- **v** switches to the Select tool. Start on empty space and drag a
-  rectangle around the shapes you want. Every shape fully inside it gets
-  selected. This replaces the selection, unless you hold Shift to add to
-  it. Press **v** again to go back to your last tool.
-- **^A** selects everything. **Esc** clears the selection. If you are
-  typing, the first Esc stops typing and the second clears.
+- **`Shift+click`** adds or removes a shape from the selection (except
+  with the Erase tool).
+- **`v`** switches to the Select tool. Drag a marquee on empty space to
+  select every shape enclosed by it (hold `Shift` to add to the current
+  selection). Press `v` again to return to your previous tool.
+- **`^A`** selects all shapes; **`Esc`** clears the selection (if
+  typing, the first `Esc` exits typing and the second clears).
 
-Dragging any selected shape moves all of them, and the arrow keys nudge all
-of them. `y` copies them, `d` cuts them, and `x` deletes them. `p` pastes
-what you copied at the mouse. To resize a shape, select it alone.
+Dragging any selected shape or pressing arrow keys moves the whole
+selection. `y` copies, `d` cuts, `x` deletes, and `p` pastes at the
+pointer. Resizing requires a single selected shape.
 
 ### Groups
 
-Select two or more shapes and press **g** to group them. After that, the
-group acts as one piece:
+Select two or more shapes and press **`g`** to group them:
 
-- A click on any shape in the group selects the whole group, so a window
-  and its buttons move together.
-- Shift-click adds or removes the whole group.
-- The panel tags each shape in a group, such as `g1`.
+- Clicking any member selects the whole group, so a window and its
+  controls move together.
+- `Shift+click` adds or removes the whole group.
+- The side panel labels grouped shapes (for example, `g1`).
 
-To change one shape in a group, click it once to select the group, then
-click it again. Now only that shape is selected. It stays in the group, but
-you can move, resize or edit it alone.
+To edit one member without ungrouping, click it once to select the
+group, then click it again to select only that shape.
 
-To ungroup, select one whole group and press **g**. If the selection mixes
-a group with other shapes, **g** makes one new group of all of them. Groups
-don't nest. Groups are saved with the drawing, and a pasted copy of a group
-is a new group.
+Press **`g`** with one complete group selected to ungroup it. If the
+selection mixes a group with other shapes, `g` merges them into one new
+group. Groups do not nest, save with the drawing, and duplicate as
+independent groups when pasted.
 
-### Align and spread out
+### Align and distribute
 
-Select two or more shapes and press **a**. A window lists the choices,
-with small pictures for spreading out. Press one more key, or click a
-choice:
+Select two or more shapes and press **`a`** to open the alignment dialog
+(with icons for distribution). Press one key or click an option:
 
-| Key | Does | Also |
+| Key | Action | Aliases |
 |---|---|---|
-| `[` | lines up the left edges | `h`, ← |
-| `\|` | lines up the centers, so the shapes stack in a column | `c` |
-| `]` | lines up the right edges | `l`, → |
-| `^` | lines up the top edges | `k`, ↑ |
-| `-` | lines up the middles, so the shapes sit in a row | `m` |
-| `_` | lines up the bottom edges | `j`, ↓ |
-| `x` | spreads the shapes out left to right, with equal gaps between them | |
-| `X` | spreads them out left to right, with their centers evenly spaced | |
-| `y` | spreads them out top to bottom, with equal gaps between them | |
-| `Y` | spreads them out top to bottom, with their centers evenly spaced | |
+| `[` | align left edges | `h`, `←` |
+| `\|` | align horizontal centers (stack in a column) | `c` |
+| `]` | align right edges | `l`, `→` |
+| `^` | align top edges | `k`, `↑` |
+| `-` | align vertical centers (sit in a row) | `m` |
+| `_` | align bottom edges | `j`, `↓` |
+| `x` | distribute horizontally with equal gaps | |
+| `X` | distribute horizontally with equal center spacing | |
+| `y` | distribute vertically with equal gaps | |
+| `Y` | distribute vertically with equal center spacing | |
 
-Esc, or a key not in the table, closes the window and changes nothing.
-So does a click outside the window. A click on an empty part of the
-window does nothing.
+`Esc`, any unmapped key, or a click outside cancels; clicking empty
+space inside the dialog does nothing.
 
-Each command moves the shapes one way only. Lining up left edges moves
-shapes sideways, to the leftmost left edge in the selection. Lining up
-top edges moves them up, to the highest top edge. `|` and `-` line the
-shapes up on the center of the box around them all.
+Each operation moves shapes along one axis only: left alignment shifts
+to the leftmost edge, top alignment shifts to the highest edge, and `|`
+and `-` align to the center of the selection's bounding box.
 
-Spreading out needs three or more shapes. For `x`, the two shapes whose
-left edges are farthest left and farthest right stay put. The ones
-between move so the gaps are all the same. `X` keeps the shapes
-with the leftmost and rightmost centers, and moves the rest so their
-centers are the same distance apart. `y` and `Y` do the same from top to
-bottom. For shapes that are all the same size, `x` and `X` give the same
-result. A cell can't be split, so some gaps or distances may come out one
-cell bigger than the rest. If the shapes are too big for the space, they
-overlap.
+Distribution requires at least three shapes. `x` keeps the shapes with
+the leftmost and rightmost left edges fixed and equalizes the gaps
+between them; `X` keeps the leftmost and rightmost centers fixed and
+equalizes center-to-center spacing. `y` and `Y` do the same vertically.
+For equal-sized shapes, `x` and `X` produce identical results. Because
+cells cannot be split, some gaps may differ by one cell; if the shapes
+do not fit, they overlap.
 
-A selected group counts as one shape. Its shapes move together and keep
-their places inside it. If you picked one shape out of a group, that shape
-moves alone. A loose line attached to a shape doesn't count. Its attached
-ends move with their shapes.
-
-One ^Z undoes the whole move.
+A selected group acts as one shape; an individually selected group
+member moves alone. Loose attached lines are excluded and follow their
+shapes. One `^Z` undoes the entire operation.
 
 ## Keys
 
-When you are not typing, these letters work as commands:
+When not typing, these vim-style single-letter commands apply:
 
-| Key | Does | Same as |
+| Key | Action | Equivalent |
 |---|---|---|
-| `y` | copy | ^C |
-| `d` | cut | ^X |
-| `p` | paste where the mouse is | ^V |
-| `x` | delete, and leave the clipboard alone | Del |
-| `g` | group, or ungroup | ^G |
-| `v` | switch to the Select tool; press again to go back | |
-| `t` | change the style of the selected shapes: ascii, line, round, double | |
-| `]` / `[` | bring to the front / send to the back | |
-| `C` (Shift-c) | set the text and background colors of the selected shapes | |
-| `T` (Shift-t) | choose where the label sits in a box or an oval | |
-| `a` | align or spread out the selected shapes, then press a second key (see Align and spread out) | |
-| `>` / `<` | go to the next page / the page before (see Pages) | `.` / `,` |
-| `+` | copy this page to a new page after it, and go there | |
-| `l` + name | put the selection on a layer, such as `l2` (see Layers) | |
-| `H` + name | hide or show a layer | |
-| `K` + name | lock or unlock a layer | |
+| `y` | copy | `^C` |
+| `d` | cut | `^X` |
+| `p` | paste at pointer | `^V` |
+| `x` | delete without modifying clipboard | `Del` |
+| `g` | group or ungroup | `^G` |
+| `v` | toggle Select tool | |
+| `t` | cycle style of selected shapes (`ascii`, `line`, `round`, `double`) | |
+| `]` / `[` | bring to front / send to back | |
+| `C` | set text and background colors | |
+| `T` | set label position in boxes and ovals | |
+| `a` | align or distribute selected shapes (takes a second key) | |
+| `>` / `<` | next / previous page | `.` / `,` |
+| `+` | duplicate current page after itself and switch to it | |
+| `l` + name | move selection to layer (or switch current layer) | |
+| `H` + name | hide or show layer | |
+| `K` + name | lock or unlock layer | |
 
-They come from vim. Press Esc first if you are typing.
+Copying also writes the plain-text rendering of the selection to the
+system clipboard for other programs (see
+[The clipboard](#the-clipboard)). Paste checks the system clipboard
+first: if it contains text from another app, it creates a new text shape
+at the pointer (or inserts at the cursor while typing); otherwise it
+pastes the shapes last copied in asciidraw.
 
-Copying also puts a picture of your selection on the system clipboard as
-plain text, for other apps. See [The clipboard](#the-clipboard) for how that
-works on each system. Paste checks the system clipboard first. If it holds
-text from another app, that text becomes a new text shape at the mouse, or
-goes in at the cursor if you are typing. Otherwise paste uses the shapes you
-last copied in asciidraw.
-
-| Key | Does |
+| Key | Action |
 |---|---|
-| ^S | save |
-| ^E | export (see Export) |
-| S (Shift-s) | export settings: formats, font size, theme, pages |
-| L (Shift-l) | open the library of ready-made pieces |
-| ^N | new drawing |
-| ^Z / ^Y | undo / redo |
-| ^T | tools and styles |
-| ^A | select everything |
-| ^O | show or hide the panel |
-| ^D | duplicate the selected shapes |
-| ^Q | quit |
-| `?` | show the keys on one screen |
+| `^S` | save |
+| `^E` | export (see [Export](#export)) |
+| `S` | export settings (formats, font size, theme, pages) |
+| `L` | open library |
+| `^N` | new drawing |
+| `^Z` / `^Y` | undo / redo |
+| `^T` | tools, styles, widgets, and arrowheads |
+| `^A` | select all |
+| `^O` | toggle side panel |
+| `^D` | duplicate selection |
+| `^Q` | quit |
+| `?` | show help screen |
 
-If you have unsaved changes, ^N and ^Q warn you. Press the key again to go
-ahead.
+If you have unsaved changes, `^N` and `^Q` warn you; press the key again
+to confirm.
 
 ## Pages
 
-A drawing can have several pages, such as one screen of an app per page.
-A new drawing has one page.
+A drawing can hold up to 62 pages (for example, one screen of an app per
+page). New drawings start with one page.
 
-- **`>`** goes to the next page. On the last page, it adds a new, empty
-  page. If the last page is already empty, nothing happens.
-- **`<`** goes back one page.
-- **`+`** copies the page you're on to a new page right after it, and takes
-  you there. Use it to draw the next state of a screen without starting
-  over. ^Z can't undo `+`.
+- **`>`** (or `.`) moves to the next page, creating an empty page at the
+  end unless the last page is already empty.
+- **`<`** (or `,`) moves to the previous page.
+- **`+`** duplicates the current page immediately after itself and
+  switches to it, which is useful for drawing the next state of a
+  screen. `+` cannot be undone with `^Z`.
 
-`.` and `,` do the same as `>` and `<`, so you don't need Shift. These
-keys work with or without a selection. If you're typing in a shape, press
-Esc first.
+Pages are named `0`-`9`, `a`-`z`, `A`-`Z`. At 62 pages, `>` and `+`
+report the limit in the status bar.
 
-Each page has a one-character name. The first ten are `0` to `9`, the
-next 26 are `a` to `z`, and the last 26 are `A` to `Z`. That makes 62
-pages at most. Once you have 62, `>` and `+` can't add another; the
-status line says so.
+The bottom-right corner displays a sliding window of five page names
+(such as `Pages:01234`), with the current page in yellow and uncreated
+pages dim. Click any bright name to jump to it.
 
-The bottom right corner shows five names at a time, as in `Pages:01234`.
-The page you're on is yellow, and names of pages you haven't made yet are
-dim. As you move, the names slide along and the page you're on stays in
-view. Click a bright name to go to that page.
+Each page has its own shapes and undo history. To copy shapes between
+pages, press `y`, switch pages, and press `p`.
 
-Each page has its own shapes and its own undo: ^Z only undoes changes on
-the page you're on. To copy shapes to another page, select them, press
-`y`, go to that page, and press `p`.
-
-When you leave an empty last page for an earlier one, asciidraw drops it.
-It keeps the page if you drew there and erased, so ^Z and ^Y still work.
-Saving leaves out empty pages at the end too.
-
-You can't delete a page in the middle yet. To clear a page, press ^A, then
-`x`. The empty page stays.
-
-^E exports all the pages. See Export for how they are split into files.
+Leaving an empty last page removes it (unless you drew and erased there,
+preserving undo/redo); saving also strips trailing empty pages. Middle
+pages cannot be deleted yet; clear one with `^A` then `x`. `^E` exports
+all pages.
 
 ## Scrolling
 
-The drawing can be bigger than the window, and has no size limit.
+The canvas is unbounded.
 
-- Over the drawing, the mouse wheel scrolls up and down, and Shift with the
-  wheel scrolls sideways. Over the panel, the wheel scrolls its list.
-- When you aren't typing, PgUp and PgDn scroll by half a window, and Home
-  goes back to the top left.
-- When you drag to the window's edge, the view scrolls with you, so you can
-  keep drawing past it. While you type, the view follows the cursor.
+- Over the canvas, the mouse wheel scrolls vertically and `Shift+wheel`
+  scrolls horizontally. Over the panel, the wheel scrolls the shape
+  list.
+- When not typing, `PgUp` and `PgDn` scroll by half a window, and `Home`
+  returns to the top left.
+- Dragging past the window edge scrolls automatically; typing follows
+  the cursor.
 
-When the view isn't at the top left, the status bar shows the column and row
-at the window's corner, such as `view 3,6`.
+Whenever the viewport is not at `0,0`, the status bar shows the top-left
+origin (for example, `view 3,6`).
 
 ## Autosave
 
-Every 30 seconds, asciidraw writes any unsaved changes to a recovery copy.
-It also writes one when the terminal tells it the window is closing. If it
-crashes, you lose at most the last 30 seconds of work. Your drawing's own
-file only changes when you press ^S, or Save in the export settings.
+Every 30 seconds, and when the terminal closes, asciidraw writes unsaved
+changes to a recovery file. The drawing's own file only changes on `^S`
+or Save in the export settings, limiting crash loss to at most 30
+seconds.
 
-The next time you open the same drawing, asciidraw finds the copy, loads
-it, and says so. Press ^S to keep the changes. Saving deletes the copy.
+Reopening that drawing loads the recovery file and reports it; press
+`^S` to keep the changes and delete the recovery file. Confirming `^Q`
+or `^N` twice discards unsaved changes and deletes the recovery file.
 
-Quitting with ^Q twice, or starting over with ^N twice, throws the unsaved
-changes away for good and deletes the copy too.
+Recovery files live in:
 
-On macOS the copies live in `~/Library/Caches/asciidraw/recover/`, on
-Linux and the BSDs in `~/.cache/asciidraw/recover/`, and on Windows in
-`%LocalAppData%\asciidraw\recover\`. An untitled drawing has one copy,
-`untitled.yaml`, which comes back the next time you start asciidraw with no
-file. Two untitled sessions at once share that copy, and the last one to
-write it wins.
+- macOS: `~/Library/Caches/asciidraw/recover/`
+- Linux and the BSDs: `~/.cache/asciidraw/recover/`
+- Windows: `%LocalAppData%\asciidraw\recover\`
+
+Untitled drawings share `untitled.yaml`, which reloads the next time you
+run `asciidraw` with no arguments. Concurrent untitled sessions share
+this file; the last write wins.
 
 ## Files
 
-**^S** saves the drawing in an `.adraw` file. It asks for a name every
-time, and starts with the drawing's own name, so Enter saves in place.
-Type a name without an extension and ^S adds `.adraw`.
+**`^S`** saves the drawing. It always prompts for a name, prefilled with
+the current file name so `Enter` saves in place. Names without an
+extension get `.adraw`.
 
-The cursor starts just before the extension. That makes a new version
-easy: in `fle1.adraw`, press Backspace, type `2` and Enter, and the
-drawing goes to `fle2.adraw`. `fle1.adraw` stays as it was, and from then
-on you're working in `fle2.adraw`. A name that belongs to another file
-asks before it overwrites. In the name, Left, Right, Home and End move the
-cursor, Delete removes the letter under it, ^U clears the line and Esc
-cancels. An `.adraw` file is YAML: a list of
-pages, each with one entry per shape. You can use a `.yaml` or `.yml`
-extension instead. asciidraw treats all three the same and keeps the
-extension you typed. Coordinates are columns and rows, counted from 0 at the top left.
-Styles are stored by name, so the file is easy to edit by hand:
+The cursor starts just before the extension so versioning is fast: in
+`file1.adraw`, press `Backspace`, type `2`, and hit `Enter` to save as
+`file2.adraw`. `file1.adraw` stays untouched and the session switches to
+`file2.adraw`. Saving over another existing file asks for confirmation.
+In the prompt, `Left`, `Right`, `Home`, and `End` move the cursor,
+`Delete` erases under it, `^U` clears the line, and `Esc` cancels.
+
+An `.adraw` file is YAML containing a list of pages, each with a list of
+objects. `.yaml` and `.yml` extensions work identically and are
+preserved. Coordinates are 0-based columns and rows from the top left,
+and styles are stored by name for easy hand editing:
 
 ```yaml
 version: 2
@@ -812,222 +736,206 @@ pages:
         id: 1
 ```
 
-This drawing has two pages. On the first page, the box's `text` is its
-label, and the second entry is text on its own. The second page has a box
-with no `style`, so it uses the first style, ascii. The `id` names a
-shape, so that lines can say what they are attached to. Ids only need to
-be different within one page, so two pages can use the same ids.
+In this two-page drawing, the first box's `text` is its label and the
+second object is standalone text. On page 2, omitting `style` defaults
+to `ascii`. Each `id` identifies a shape for line attachments and only
+needs to be unique within its page.
 
-Files saved before pages existed say `version: 1` and have an `objects`
-list and no `pages`. They open as one page. The next save turns them into
-`version: 2`.
+Older `version: 1` files (a top-level `objects` list with no `pages`)
+open as a single page and upgrade to `version: 2` on the next save.
+Export settings from `S` are stored in the file as well.
 
-The export settings from **S** are saved in the file too; see Export.
-
-Opening a `.txt` or `.md` file brings the picture in as one text shape. For
-Markdown, it takes the first code block fenced with backticks, or the whole
-file if there is none. The first save suggests the same name with
-`.adraw`, such as `notes.adraw`, so `notes.md` stays as it was.
+Opening a `.txt` or `.md` file imports it as a single text shape. For
+Markdown, asciidraw extracts the first backtick-fenced code block, or
+the whole file if there is none. The first save defaults to the same
+base name with `.adraw` (for example, `notes.adraw`), leaving the
+original file intact.
 
 ## Export
 
-**^E** exports the drawing in each format ticked in the export settings:
-Markdown, PNG, JPEG, SVG and HTML. Only Markdown is ticked at first. For
-`mock.adraw`, with every format ticked, it writes `mock.md`, `mock.png`,
-`mock.jpg`, `mock.svg` and `mock.html` in the same folder. If the drawing has no name yet, it asks
-for one.
+**`^E`** writes every format enabled in the export settings: Markdown,
+PNG, JPEG, SVG, and HTML (only Markdown is enabled by default). For
+`mock.adraw` with all formats enabled, it writes `mock.md`, `mock.png`,
+`mock.jpg`, `mock.svg`, and `mock.html` in the same directory. Untitled
+drawings prompt for a name first.
 
-If a file it would write is already there, ^E asks before replacing it.
-Files that ^E wrote earlier in the same session are replaced without
-asking. The next export overwrites the file, so make your changes in the
-drawing, not in the export. Exporting does not save the drawing; press
-^S for that.
+`^E` asks before overwriting pre-existing files, but silently overwrites
+files it already wrote in the same session. Edit the drawing rather than
+its exported output. Exporting does not save the drawing (`^S` does).
 
-**S** (Shift-s) opens the export settings. If you're typing text, press
-Esc first. Up and down move between rows, and left and right move along
-a row. You can also click.
+**`S`** opens the export settings dialog (arrow keys or mouse to
+navigate):
 
-- **Write** picks the formats. Press Space to tick or untick the one under
-  the cursor. You can't untick the last one.
-- **Font** is the font size for every format but Markdown: 10, 12, 14,
-  16, 20 or 24 pixels. 12 is the default. In PNG, JPEG and SVG, each
-  character takes 7 by 15 pixels at 12. The settings window shows the
-  image size of the page you're on.
-- **Theme** is light (dark text on white) or dark (light text on near
+- **Write**: press `Space` to toggle a format. At least one format must
+  remain selected.
+- **Font**: pixel size for non-Markdown formats: 10, 12, 14, 16, 20, or
+  24 (default 12). At 12 px, each cell is 7x15 px in PNG, JPEG, and SVG.
+  The dialog shows the resulting pixel dimensions of the current page.
+- **Theme**: `light` (dark text on white) or `dark` (light text on near
   black).
-- **Pages** says what to do with a drawing of several pages. "One file"
-  writes one file per format, such as `mock.md` and `mock.png`, with all
-  the pages in it. "A file per page" adds the page's name to each file:
-  `mock_page0.png`, `mock_page1.png` and so on. Page names start at `0`,
-  as in the corner of the screen. A drawing with one page always gets
-  plain names such as `mock.png`.
+- **Pages**: "One file" writes all pages into a single file per format;
+  "A file per page" appends the page name (`mock_page0.png`,
+  `mock_page1.png`, ...). Single-page drawings always use plain names.
 
-At the bottom of the window are two buttons, Save and Cancel.
+At the bottom are **Save** and **Cancel**:
 
-- **Save** keeps your changes and saves the whole drawing to its file,
-  without asking for a name. If the drawing has no file name yet, Save
-  asks for one first.
-- **Cancel** brings back the settings you had when you opened the window.
+- **Save** stores the settings and saves the whole drawing to its file
+  (prompting for a name only if untitled).
+- **Cancel** restores the previous settings.
 
-Enter presses the button under the cursor. On any other row, Enter means
-Save. Esc, `q`, pressing S again, or a click outside the window all mean
-Cancel.
+`Enter` activates the focused button, or triggers Save from any other
+row. `Esc`, `q`, `S`, or a click outside cancels.
 
-Save writes the settings into the drawing file, in a section named
-`export`. If every setting is at its default, the file gets no `export`
-section.
+Settings are stored under an `export` section in the YAML file, omitted
+when all values are defaults.
 
-When a Markdown or HTML file holds several pages, each page gets its own
-block, with its name above it: `Page 0`, `Page 1` and so on. When a PNG, JPEG or SVG
-holds several pages, they sit one under another with a thin line between
-them. Empty pages at the end are left out.
+In multi-page exports, Markdown and HTML separate pages into blocks
+headed `Page 0`, `Page 1`, and so on; PNG, JPEG, and SVG stack pages
+vertically with a thin rule between them. Trailing empty pages are
+omitted.
 
-PNG and SVG make small files. A drawing that fills the screen usually
-makes a PNG or an SVG of a few kilobytes. A JPEG of the same drawing is
-usually several times bigger, because JPEG is made for photos, not lines
-and letters. A JPEG with no color in it is saved in
-grays, which makes it a little smaller.
+**Format notes:**
 
-In PNG and JPEG, letters use Go Mono, a font built into asciidraw, so an
-image looks the same on every computer. Box lines, corners, shades, and
-the triangles and dots widgets use are drawn as shapes, so lines meet
-with no gaps. A line's arrowhead, such as `>`, is a letter. The ascii style's `-`, `|`
-and `+` are letters, like the rest of the text. Named colors like red
-get one fixed shade in images.
-
-SVG draws the same shapes, so they stay sharp at any zoom. Letters use
-the viewer's monospace font. Each group of letters is spaced to fill its
-columns, so the columns line up in any font.
-
-HTML puts the picture in a `<pre>` block and keeps its colors. The
-browser's monospace font draws everything, lines included, so how well
-the lines meet depends on that font. Open the file in a browser. To put
-the picture in a page of your own, copy the `<style>` line along with the
-`<pre>` block, since the font and theme colors live there.
+- **PNG and SVG** stay small, typically a few kilobytes for a
+  full-screen drawing. **JPEG** is usually several times larger because
+  it targets photographs rather than line art; monochrome JPEGs are
+  written in grayscale to save space.
+- **PNG and JPEG** embed the Go Mono font for consistent rendering across
+  machines. Box borders, corners, shades, and widget symbols are drawn
+  as geometric shapes so lines meet without gaps; arrowheads (`>`) and
+  `ascii` `-`, `|`, `+` render as glyphs. Named colors map to fixed
+  shades.
+- **SVG** draws the same geometric shapes so lines stay crisp at any
+  zoom. Text uses the viewer's monospace font with explicit spacing per
+  run so columns align in any font.
+- **HTML** wraps the drawing in a colored `<pre>` block rendered with
+  the browser's monospace font (line joins depend on that font). To
+  embed the diagram in another page, copy both the `<style>` tag and the
+  `<pre>` block.
 
 ## Cmd keys in Ghostty
 
-asciidraw doesn't see the Cmd key. To make Cmd+S and Cmd+N send ^S
-and ^N to asciidraw, add this to `~/.config/ghostty/config`:
+Terminal programs do not see macOS `Cmd` chords directly. To map `Cmd+S`
+and `Cmd+N` to `^S` and `^N`, add to `~/.config/ghostty/config`:
 
 ```
 keybind = super+s=text:\x13
 keybind = super+n=text:\x0e
 ```
 
-Ghostty uses Cmd+N to open a new window. With the second line, Cmd+N stops
-doing that, in every program.
+Ghostty normally binds `Cmd+N` to open a new window; the second line
+overrides that in all programs.
 
-asciidraw asks the terminal to pass Shift+drag through to it. If Shift+drag
-still selects text in Ghostty, add `mouse-shift-capture = true` to the same
-config file.
+asciidraw requests Shift+drag reporting from the terminal. If
+`Shift+drag` still selects text in Ghostty, add
+`mouse-shift-capture = true` to the same config file.
 
 ## The clipboard
 
-On macOS, asciidraw uses `pbcopy` and `pbpaste`. On Windows and in WSL, it
-uses PowerShell. On Linux and the BSDs, it uses `wl-copy` and `wl-paste` under
-Wayland, or `xclip` or `xsel` under X11. Copy works without them, but you
-need one to paste text from other apps.
+System clipboard integration uses `pbcopy`/`pbpaste` on macOS,
+PowerShell on Windows and WSL, and `wl-copy`/`wl-paste` (Wayland) or
+`xclip`/`xsel` (X11) on Linux and the BSDs. Copying inside asciidraw
+works without them, but pasting text from external apps requires one.
 
-Over SSH, without those programs, or when one of them fails, asciidraw sets
-the clipboard with an escape code called OSC 52. Ghostty, iTerm2, kitty,
-WezTerm, Windows Terminal and recent xterm all honor it. In tmux, add
-`set -g set-clipboard on` to `~/.tmux.conf`. asciidraw only writes through
-OSC 52, so paste then uses the shapes you last copied in asciidraw.
+Over SSH, or when those tools are absent or fail, asciidraw writes to
+the clipboard via OSC 52, supported by Ghostty, iTerm2, kitty, WezTerm,
+Windows Terminal, and recent xterm. Under tmux, enable it with
+`set -g set-clipboard on` in `~/.tmux.conf`. OSC 52 is write-only here,
+so paste falls back to shapes copied inside asciidraw.
 
 ## Development
 
 ```sh
-make check     # gofmt, go vet, tests
-make run       # build and start; make run FILE=mock.adraw opens a file
-make snapshot  # build every release package into dist/, publish nothing
-make help      # every target
+make check     # gofmt, go vet, tests with -race
+make run       # build and run; make run FILE=mock.adraw opens a file
+make snapshot  # build unsigned release packages into dist/
+make help      # list all targets
 ```
 
-To release, use a Mac with GoReleaser and `opc`. It needs the Developer ID
-Application certificate in the keychain and a notarytool profile;
-`scripts/macos-sign.sh` shows how to make the profile. It also needs a GitHub
-token in 1Password at `op://infra/github-pat-wkoszek/token`. The token
-must be able to publish releases on `wkoszek/asciidraw` and push to
-`wkoszek/homebrew-tap`. Last, it needs a tig token at
-`op://infra/gitea-pat-wkoszek/token`, to tell tig to update the GitHub
-mirror.
+The test suite drives the program against a simulated terminal screen:
+clicking, dragging, and typing, then verifying shapes and saved files.
+
+### Commits
 
 Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org).
-The commits since the last tag set the next version, and the biggest bump
+Commits since the last tag determine the next version; the highest bump
 wins:
 
-| Subject | Version | Example |
-| --- | --- | --- |
-| `fix:` or `perf:` | patch | v1.2.3 to v1.2.4 |
-| `feat:` | minor | v1.2.3 to v1.3.0 |
-| any type with `!`, as in `feat!:` | major | v1.2.3 to v2.0.0 |
+| Subject | Bump | Example |
+|---|---|---|
+| `fix:` or `perf:` | patch | `v1.2.3` to `v1.2.4` |
+| `feat:` | minor | `v1.2.3` to `v1.3.0` |
+| any type with `!` (e.g., `feat!:`) | major | `v1.2.3` to `v2.0.0` |
 
-A line in the message body that starts with `BREAKING CHANGE:` also makes a
-major bump. Before v1.0.0, a breaking change bumps the minor version instead.
-The other types (`docs`, `test`, `refactor`, `build`, `ci`, `chore`, `style`
-and `revert`) make no release unless they break something. A scope is
-optional, as in `fix(clipboard): keep tabs when pasting`. Keep subjects to 72
+A `BREAKING CHANGE:` line in the body also triggers a major bump (minor
+before `v1.0.0`). Other types (`docs`, `test`, `refactor`, `build`,
+`ci`, `chore`, `style`, `revert`) do not trigger a release unless
+breaking. Optional scopes are allowed (e.g.,
+`fix(clipboard): keep tabs when pasting`). Keep subjects to 72
 characters or fewer.
 
-Run `make hooks` once in each clone. Then git rejects a commit whose subject
-breaks these rules. It lets through the subjects git writes itself, the ones
-that start with `Merge`, `Revert "`, `fixup!`, `squash!` or `amend!`. CI checks
-the commits in each push or pull request to `main` the same way. When it
-can't find where a push started, it checks only the newest commit.
+Run `make hooks` once per clone to reject non-conforming subjects
+locally (git-generated subjects starting with `Merge`, `Revert "`,
+`fixup!`, `squash!`, or `amend!` are allowed). CI enforces the same
+check on pushes and pull requests to `main`, checking only the newest
+commit if the base cannot be determined.
 
-To release, run `make rel`. It drafts the new version's section of
-`CHANGELOG.md` from the commits and opens it in `$EDITOR`. Turn the draft
-into plain sentences and save. `make rel` commits the section, pushes `main`
-to tig, and runs `make release`. `make next` shows the version ahead of time.
+### Releasing
 
-The same steps, one at a time:
+Releasing requires macOS, GoReleaser, `opc`, a Developer ID Application
+certificate in the keychain, and a `notarytool` profile (see
+`scripts/macos-sign.sh`). It also reads two 1Password tokens:
+
+- `op://infra/github-pat-wkoszek/token`: publish releases on
+  `wkoszek/asciidraw` and push to `wkoszek/homebrew-tap`.
+- `op://infra/gitea-pat-wkoszek/token`: trigger `tig` to sync the
+  GitHub mirror.
+
+Run `make rel` to cut a release. It drafts the new section in
+`CHANGELOG.md`, opens it in `$EDITOR` so you can tighten it into plain
+sentences, commits the changelog, pushes `main` to `tig`, and runs
+`make release`. `make next` previews the next version beforehand.
+
+The same steps individually:
 
 ```sh
-make next       # the next version, and the commits behind it
-make changelog  # draft its CHANGELOG.md section from those commits
-                # edit the draft into plain sentences, then commit it
+make next       # print next version and commits since last tag
+make changelog  # draft CHANGELOG.md section (edit, then commit)
 git push tig main
 make release
 ```
 
-`make release` first runs `make check`. Then it tags HEAD with the next
-version and pushes the tag to tig. It asks tig to update the GitHub mirror,
-and waits up to two minutes for the tag to show up there. Before it tags, it
-stops unless:
+`make release` runs `make check`, tags `HEAD`, pushes the tag to `tig`,
+triggers the GitHub mirror, and waits up to two minutes for the tag to
+appear. Before tagging, it verifies that:
 
-- you're on `main` and have no uncommitted changes,
-- HEAD is the same commit as tig's `main`, and
-- `CHANGELOG.md` has a section for the new version.
+- you are on `main` with a clean working tree,
+- `HEAD` matches `tig/main`, and
+- `CHANGELOG.md` contains a section for the new version.
 
-When some commits since the last tag don't follow the format, `make rel`
-can't pick the version. It lists those commits and prints the three commands
-to choose from, such as `make rel BUMP=minor`, with the version each one
-makes. Pass `BUMP` again if you rerun before the tag exists. If a release
-fails after the tag is made, run `make rel` again. It reuses the tag on
-HEAD.
+If non-conforming commits prevent automatic version selection,
+`make rel` lists them and prints explicit override commands such as
+`make rel BUMP=minor`. Pass `BUMP` again on reruns before the tag
+exists; if a release fails after tagging, rerunning `make rel` reuses
+the tag on `HEAD`.
 
-Next, `make release` copies that version's section of `CHANGELOG.md` into
-`build/notes.md` and hands off to GoReleaser. GoReleaser
-builds the archives and Linux packages. It signs the macOS binary and has
-Apple notarize it. Last, it publishes the GitHub release and updates the cask
-in the Homebrew tap. The settings are in `.goreleaser.yaml`.
+`make release` copies the changelog section to `build/notes.md` and
+invokes GoReleaser (`.goreleaser.yaml`) to build archives and Linux
+packages, sign and notarize the macOS binary, publish the GitHub
+release, and update the Homebrew tap cask.
 
-Three more channels stay off unless you ask for them. `PUBLISH_SCOOP=1`
-pushes to `wkoszek/scoop-bucket`. `PUBLISH_WINGET=1` pushes to the fork
-`wkoszek/winget-pkgs` and opens a pull request on `microsoft/winget-pkgs`.
-For both, the token must reach those repos too. `AUR_KEY` holds the SSH
-private key for your AUR account, and setting it uploads `asciidraw-bin`:
+Optional distribution channels are enabled via environment variables:
+`PUBLISH_SCOOP=1` pushes to `wkoszek/scoop-bucket`, `PUBLISH_WINGET=1`
+pushes to `wkoszek/winget-pkgs` and opens a PR on `microsoft/winget-pkgs`
+(both require token access to those repositories), and `AUR_KEY` passes
+the SSH private key to upload `asciidraw-bin`:
 
 ```sh
 PUBLISH_SCOOP=1 PUBLISH_WINGET=1 AUR_KEY="$(cat ~/.ssh/aur)" make release
 ```
 
-`make snapshot` builds every package unsigned into `dist/` and publishes
-nothing.
-
-The tests drive the program through a fake terminal screen. They click,
-drag and type, then check the shapes and the saved files.
+`make snapshot` builds every package unsigned into `dist/` without
+publishing.
 
 ## License
 
