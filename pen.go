@@ -255,6 +255,7 @@ func eachCell(x0, y0, x1, y1 int, f func(x, y int)) {
 func (a *app) pickPen(i int) {
 	if a.tool != toolPen {
 		a.lastTool = a.tool
+		a.penMode = penDraw
 	}
 	a.pen, a.tool = i, toolPen
 	a.say(fmt.Sprintf("Pen %s: %s. e or a second click changes it.", slotKey(i), a.pens[i].describe()))
@@ -318,8 +319,8 @@ func (a *app) renderPenBar() {
 		return
 	}
 	x0, y0, w, h := a.penBarBox()
-	a.frame(x0, y0, w, h, " Pen ")
-	a.text(x0+w-10, y0+h-1, " e edit ", tcell.StyleDefault.Foreground(tcell.ColorAqua))
+	a.frame(x0, y0, w, h, penModeNames[a.penMode])
+	a.text(x0+w-26, y0+h-1, " e edit  b fill  i pick ", tcell.StyleDefault.Foreground(tcell.ColorAqua))
 	mark := tcell.StyleDefault.Bold(true).Foreground(tcell.ColorAqua)
 	for i, p := range a.pens {
 		x := x0 + 1 + i*penSlotW
@@ -661,4 +662,114 @@ func fromFilePens(fs []filePen) ([]penSlot, error) {
 		pens[i] = penSlot{r[0], fg, bg}
 	}
 	return pens, nil
+}
+
+// ---- the bucket and the eyedropper ----
+
+// What a click with the Pen does: paint, fill an area, or pick up a cell.
+const (
+	penDraw = iota
+	penBucket
+	penPick
+)
+
+var penModeNames = []string{" Pen ", " Pen: fill ", " Pen: pick "}
+
+// maxFill is the most cells one fill takes, so a click on open canvas
+// can't run away.
+const maxFill = 50000
+
+// setPenMode is b and i: the bucket stays on until b again; the
+// eyedropper picks one cell and goes back to painting.
+func (a *app) setPenMode(m int) {
+	if a.tool != toolPen {
+		a.lastTool = a.tool
+	}
+	a.tool = toolPen
+	if a.penMode == m && m == penBucket {
+		m = penDraw
+	}
+	a.penMode = m
+	switch m {
+	case penBucket:
+		a.say(fmt.Sprintf("Fill: a click fills the area under it with pen %s. b again to paint.", slotKey(a.pen)))
+	case penPick:
+		a.say(fmt.Sprintf("Pick: click a cell to copy its character and colors into pen %s.", slotKey(a.pen)))
+	default:
+		a.say("Pen: drag to paint.")
+	}
+}
+
+// fill paints every cell joined to (x, y), side by side, that shows the
+// same character on the same background, as one new stroke. On open
+// canvas it stops at the edge of the drawing or of the window, whichever
+// is further.
+func (a *app) fill(x, y int) {
+	scene := composeLayers(a.objs, a.lay.hidden)
+	r0, bg0 := scene.get(x, y), scene.bgAt(x, y)
+	p := a.pens[a.pen]
+	if r0 == p.Char && bg0 == p.BG && (r0 != ' ' || bg0 != "") {
+		a.say("That area is painted with this pen already.")
+		return
+	}
+	cw, ch := a.canvasSize()
+	maxX, maxY := a.vx+cw, a.vy+ch
+	for y, row := range scene.rows {
+		maxX, maxY = max(maxX, len(row)), max(maxY, y+1)
+	}
+	seen := map[[2]int]bool{{x, y}: true}
+	queue := [][2]int{{x, y}}
+	var cells [][2]int
+	edge := false
+	for len(queue) > 0 && len(cells) < maxFill {
+		q := queue[0]
+		queue = queue[1:]
+		cells = append(cells, q)
+		for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+			n := [2]int{q[0] + d[0], q[1] + d[1]}
+			if n[0] < 0 || n[1] < 0 || n[0] >= maxX || n[1] >= maxY {
+				edge = true
+				continue
+			}
+			if !seen[n] && scene.get(n[0], n[1]) == r0 && scene.bgAt(n[0], n[1]) == bg0 {
+				seen[n] = true
+				queue = append(queue, n)
+			}
+		}
+	}
+	before := cloneObjs(a.objs)
+	o := newStroke(p, a.lay.active, x, y)
+	for _, c := range cells {
+		o.paintAt(c[0], c[1])
+	}
+	a.objs = append(a.objs, o)
+	a.commit(before)
+	msg := fmt.Sprintf("Filled %d cells.", len(cells))
+	if edge {
+		msg = fmt.Sprintf("Filled %d cells, out to the edge: the area isn't closed.", len(cells))
+	}
+	a.say(msg)
+}
+
+// pickUp copies the character and colors at (x, y) into the current pen.
+func (a *app) pickUp(x, y int) {
+	a.penMode = penDraw
+	scene := composeLayers(a.objs, a.lay.hidden)
+	r, bg, fg := scene.get(x, y), scene.bgAt(x, y), ""
+	if i := scene.owner(x, y); i >= 0 && i < len(a.objs) {
+		fg = a.objs[i].FG
+	}
+	if r == ' ' && bg == "" {
+		a.sayErr("Nothing there to pick up. i and a click on something drawn.")
+		return
+	}
+	if err := penCharOK(r); err != nil {
+		a.sayErr(err.Error())
+		return
+	}
+	if p := (penSlot{r, fg, bg}); p != a.pens[a.pen] {
+		a.pens[a.pen] = p
+		a.dirty = true // the pens are saved with the drawing
+	}
+	a.say(fmt.Sprintf("Pen %s: %s.", slotKey(a.pen), a.pens[a.pen].describe()))
 }

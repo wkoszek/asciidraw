@@ -59,9 +59,28 @@ func indexOf(it menuItem) int {
 	return 0
 }
 
+// menuLine is one row of a column. Most rows hold one choice; the style
+// and arrow head rows hold several side by side, so the menu fits in 24
+// rows.
 type menuLine struct {
 	text string
-	item int // -1 for headers and blank lines
+	segs []menuSeg // the choices on the row; none for headers and blank lines
+}
+
+// menuSeg is one choice on a row: its item, and where it sits in the row.
+// A w of 0 runs to the end of the column.
+type menuSeg struct{ off, w, item int }
+
+func row(text string, item int) menuLine { return menuLine{text, []menuSeg{{0, 0, item}}} }
+
+// cells puts choices side by side, each w wide.
+func cells(w int, texts []string, items []int) menuLine {
+	var l menuLine
+	for k, t := range texts {
+		l.text += padRight(t, w)
+		l.segs = append(l.segs, menuSeg{k * w, w, items[k]})
+	}
+	return l
 }
 
 func (a *app) menuColumns() (left, right []menuLine) {
@@ -72,28 +91,51 @@ func (a *app) menuColumns() (left, right []menuLine) {
 		return " "
 	}
 	tool := func(i int) menuLine {
-		return menuLine{fmt.Sprintf(" %s %-6s %s", mark(i == a.tool), tools[i].name, tools[i].help), itemOfTool(i)}
+		return row(fmt.Sprintf(" %s %-8s %s", mark(i == a.tool), tools[i].name, tools[i].help), itemOfTool(i))
 	}
-	left = []menuLine{{" Tool", -1}}
+	left = []menuLine{{text: " Tool"}}
 	for i := 0; i < shapeTools; i++ {
 		left = append(left, tool(i))
 	}
-	left = append(left, menuLine{"", -1}, menuLine{" Style", -1})
-	for i, st := range styles {
-		left = append(left, menuLine{fmt.Sprintf(" %s %-6s %s", mark(i == a.style), st.name, st.sample()), itemOfStyle(i)})
+	left = append(left, menuLine{}, menuLine{text: " Style"})
+	const perRow = 3
+	for i := 0; i < len(styles); i += perRow {
+		var texts []string
+		var items []int
+		for j := i; j < min(i+perRow, len(styles)); j++ {
+			st := styles[j]
+			texts = append(texts, fmt.Sprintf(" %s %c%c%c %s", mark(j == a.style), st.tl, st.h, st.tr, st.name))
+			items = append(items, itemOfStyle(j))
+		}
+		left = append(left, cells(13, texts, items))
 	}
-	right = []menuLine{{" Widgets", -1}}
+	right = []menuLine{{text: " Widgets"}}
 	for i := shapeTools; i < len(tools); i++ {
 		right = append(right, tool(i))
 	}
-	right = append(right, menuLine{"", -1}, menuLine{" Lines and arrows", -1})
+	right = append(right, menuLine{}, menuLine{text: " Lines and arrows"})
 	for i, r := range routes {
-		right = append(right, menuLine{fmt.Sprintf(" %s %-6s  %s, %s", mark(i == a.route), r.sample, r.name, r.help), itemOfRoute(i)})
+		right = append(right, row(fmt.Sprintf(" %s %-6s  %s, %s", mark(i == a.route), r.sample, r.name, r.help), itemOfRoute(i)))
 	}
+	var texts []string
+	var items []int
 	for i, h := range heads {
-		right = append(right, menuLine{fmt.Sprintf(" %s %s  %s", mark(i == a.heads), h.sample, h.name), itemOfHead(i)})
+		s := []rune(h.sample)
+		texts = append(texts, fmt.Sprintf(" %s %c%c%c", mark(i == a.heads), s[0], s[1], s[len(s)-1]))
+		items = append(items, itemOfHead(i))
 	}
+	right = append(right, cells(7, texts, items))
 	return left, right
+}
+
+// segAt finds the choice at column x of a row, or -1.
+func (l menuLine) segAt(x int) int {
+	for _, s := range l.segs {
+		if x >= s.off && (s.w == 0 || x < s.off+s.w) {
+			return s.item
+		}
+	}
+	return -1
 }
 
 const menuFooter = " ↑↓ move  ←→ column  Space pick  Enter pick+close  Esc close"
@@ -126,11 +168,15 @@ func (a *app) menuItemAt(x, y int) int {
 	if x >= rightX {
 		col = right
 	}
-	row := y - y0 - 1
-	if x <= x0 || x >= x0+w-1 || row < 0 || row >= len(col) {
+	r := y - y0 - 1
+	if x <= x0 || x >= x0+w-1 || r < 0 || r >= len(col) {
 		return -1
 	}
-	return col[row].item
+	colX := x0 + 1
+	if x >= rightX {
+		colX = rightX
+	}
+	return col[r].segAt(x - colX)
 }
 
 // menuItemPos gives the screen position of an item's row.
@@ -138,13 +184,17 @@ func (a *app) menuItemPos(item int) (int, int) {
 	x0, y0, _, _, rightX := a.menuBox()
 	left, right := a.menuColumns()
 	for i, l := range left {
-		if l.item == item {
-			return x0 + 2, y0 + 1 + i
+		for _, s := range l.segs {
+			if s.item == item {
+				return x0 + 2 + s.off, y0 + 1 + i
+			}
 		}
 	}
 	for i, l := range right {
-		if l.item == item {
-			return rightX + 1, y0 + 1 + i
+		for _, s := range l.segs {
+			if s.item == item {
+				return rightX + 1 + s.off, y0 + 1 + i
+			}
 		}
 	}
 	return x0, y0
@@ -326,17 +376,28 @@ func (a *app) renderMenu() {
 	column := func(lines []menuLine, x, end int) {
 		for i, l := range lines {
 			y := y0 + 1 + i
-			ls := body
-			switch {
-			case l.item >= 0 && l.item == a.menu.cur:
-				ls = body.Reverse(true)
-				for xx := x; xx < end; xx++ {
-					a.s.SetContent(xx, y, ' ', nil, ls)
-				}
-			case l.item < 0 && l.text != "":
-				ls = body.Bold(true).Foreground(tcell.ColorAqua)
+			if len(l.segs) == 0 { // a header
+				a.text(x, y, l.text, body.Bold(true).Foreground(tcell.ColorAqua))
+				continue
 			}
-			a.text(x, y, l.text, ls)
+			a.text(x, y, l.text, body)
+			for _, s := range l.segs {
+				if s.item != a.menu.cur {
+					continue
+				}
+				e := end
+				if s.w > 0 {
+					e = min(x+s.off+s.w, end)
+				}
+				r := []rune(l.text)
+				for xx := x + s.off; xx < e; xx++ {
+					ch := ' '
+					if k := xx - x; k < len(r) {
+						ch = r[k]
+					}
+					a.s.SetContent(xx, y, ch, nil, body.Reverse(true))
+				}
+			}
 		}
 	}
 	column(left, x0+1, rightX-1)

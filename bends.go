@@ -153,12 +153,23 @@ func (o object) stretch(k int) [][2]int {
 
 // midHandle is the cell in the middle of stretch k, where pulling adds a
 // bend. A stretch too short to have a middle has none.
+// When the middle is under the line's label, the handle moves along the
+// stretch to the nearest cell clear of it, so the label can still be
+// clicked.
 func (o object) midHandle(k int) ([2]int, bool) {
 	cells := o.stretch(k)
 	if len(cells) < 3 {
 		return [2]int{}, false
 	}
-	return cells[len(cells)/2], true
+	m := len(cells) / 2
+	for d := 0; d < len(cells); d++ {
+		for _, i := range []int{m - d, m + d} {
+			if i > 0 && i < len(cells)-1 && !o.onLineLabel(cells[i][0], cells[i][1]) {
+				return cells[i], true
+			}
+		}
+	}
+	return [2]int{}, false
 }
 
 // bendHandleAt finds a bend, or the middle of a stretch, at (x, y).

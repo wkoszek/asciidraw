@@ -226,3 +226,62 @@ func equalObjs(x, y []object) bool {
 	}
 	return true
 }
+
+func TestPenFill(t *testing.T) {
+	a := testAppSized(t, 60, 20)
+	drag2(a, 2, 2, 12, 6) // a box to fill
+	key(a, '1')
+	key(a, 'b')
+	if a.penMode != penBucket {
+		t.Fatal("b turns on the bucket")
+	}
+	click(a, 5, 4)
+	if n := len(a.objs); n != 2 || a.objs[1].cells() != 9*3 {
+		t.Fatalf("the inside of the box is 9×3: %+v", a.objs)
+	}
+	if strings.Contains(a.msg, "edge") {
+		t.Fatalf("a closed box shouldn't reach the edge: %q", a.msg)
+	}
+	ctrl(a, tcell.KeyCtrlZ)
+	if len(a.objs) != 1 {
+		t.Fatal("^Z takes the fill back")
+	}
+	// Outside, on open canvas, it stops at the edge of the view.
+	click(a, 5, 10) // below the box, clear of the Pen bar at the bottom right
+	if !strings.Contains(a.msg, "edge") || a.objs[1].cells() >= 60*18 {
+		t.Fatalf("open canvas: %q, %d cells", a.msg, a.objs[1].cells())
+	}
+	key(a, 'b') // b again: back to painting
+	if a.penMode != penDraw {
+		t.Fatal("b again turns the bucket off")
+	}
+}
+
+func TestPenPickUp(t *testing.T) {
+	a := testAppSized(t, 60, 20)
+	a.objs = []object{{Kind: "text", X0: 3, Y0: 3, Text: []string{"Q"}, FG: "#ff0000"}}
+	key(a, '2')
+	key(a, 'i')
+	click(a, 3, 3)
+	if p := a.pens[1]; p.Char != 'Q' || p.FG != "#ff0000" || a.penMode != penDraw || !a.dirty {
+		t.Fatalf("picked: %+v mode %d", p, a.penMode)
+	}
+	key(a, 'i')
+	click(a, 20, 10)
+	if !a.msgErr || a.pens[1].Char != 'Q' {
+		t.Fatal("picking empty canvas changes nothing")
+	}
+}
+
+func TestPenShiftLine(t *testing.T) {
+	a := testAppSized(t, 60, 20)
+	key(a, '1')
+	shifted := func(x, y int, b tcell.ButtonMask) { a.mouse(tcell.NewEventMouse(x, y, b, tcell.ModShift)) }
+	shifted(2, 2, tcell.Button1)
+	shifted(9, 9, tcell.Button1) // a wiggle on the way is forgotten
+	shifted(12, 2, tcell.Button1)
+	shifted(12, 2, tcell.ButtonNone)
+	if o := a.objs[0]; o.cells() != 11 || o.Y0 != 2 || o.Y1 != 2 {
+		t.Fatalf("Shift paints a straight line: %+v", o)
+	}
+}

@@ -68,7 +68,7 @@ Two subcommands run headlessly without opening the UI:
 
 ```sh
 asciidraw export mock.adraw                # formats enabled in the file
-asciidraw export mock.adraw mock.png       # PNG only; also .md, .jpg, .svg, .html
+asciidraw export mock.adraw mock.png       # PNG only; also .md .jpg .svg .html .pic .tex .dot
 asciidraw export --font 16 --theme dark mock.adraw mock.png
 asciidraw convert notes.md notes.adraw     # or notes.yaml
 ```
@@ -110,9 +110,9 @@ press `Esc` to leave text entry.
 - **Right-drag** a rectangle to delete every shape it touches, from any
   tool but the Pen. The Erase tool does the same with a left drag. With
   the Pen, right-drag rubs out painted cells (see [Pen](#pen)).
-- **`^T`** opens the tool menu: tools (Box, Oval, Line, Arrow, Fill,
-  Pen, Table, Erase, Select), styles (`ascii`, `line`, `round`, `double`,
-  `heavy`, `dashed`), widgets,
+- **`^T`** opens the tool menu: tools (Box, Oval, Diamond, Cylinder,
+  Note, Line, Arrow, Fill, Pen, Table, Erase, Select), styles (`ascii`,
+  `line`, `round`, `double`, `heavy`, `dashed`, three to a row), widgets,
   and **Lines and arrows**: how lines run (**bend**, the default, or
   **straight**) and arrowheads (`──>` default, `<──`, `<─>`, or none).
   Navigate with arrow keys, `Space` to select, `Enter` to select and
@@ -141,6 +141,20 @@ one, as runs of `│`. An arrowhead points the way the line mostly runs.
 Straight lines attach to shapes too, and their ends follow the shapes,
 but they never route around them. Where a slant meets or crosses a box
 edge, the edge stays whole.
+
+### Line labels
+
+A line or arrow can carry a label, such as `yes` on a flowchart arrow.
+Select the line and press **`Enter`**, then type. The label sits on the
+middle of the line with a space each side, so the line breaks around it:
+
+```
+──── yes ────>
+```
+
+Click the label of a selected line to type in it again. It moves, copies
+and saves with the line. Delete every letter and the label goes; the
+line stays.
 
 ### Bends
 
@@ -452,6 +466,27 @@ differs from plain layer `0`, the status bar reports it (for example,
 `^Z` undoes moving shapes between layers, not hiding or locking. Both
 flags save per page.
 
+### Diamond, cylinder, note
+
+Three more shapes for flowcharts and architecture drawings. Drag them like
+boxes, click inside to type a label, and attach lines to them:
+
+```
+      ╱╲           ╭──────────╮     ┌─────────╲
+   ╱      ╲        │╰────────╯│     │          ╲
+╱    Yes?    ╲     │          │     │   todo   │
+╲            ╱     │  Users   │     │          │
+   ╲      ╱        │          │     └──────────┘
+      ╲╱           ╰──────────╯
+```
+
+- A **diamond** is a decision. Its sides slant evenly, and it grows until
+  its label sits inside them. `Shift` while dragging gives it the even,
+  45-degree look. Its width stays even, so its tips sit in the middle.
+- A **cylinder** is a database or a store. The rim under its top keeps
+  its label off the top two rows. In `ascii` it draws with `.` and `'`.
+- A **note** is a page with its top right corner folded down.
+
 ### Fill
 
 Drag a rectangle with the Fill tool to shade an area. New fills go to
@@ -490,6 +525,22 @@ A preview shows the result. Arrow keys move, `Enter` keeps the slot,
 leaves strokes already painted as they are. The slots are saved with
 the drawing.
 
+Three more things the Pen does:
+
+- **`b`** turns on the bucket. A click fills the area under it with the
+  current slot: every cell joined to it, side by side, that shows the
+  same character on the same background. A box's inside fills up to its
+  border. On open canvas, the fill stops at the edge of the drawing or
+  the window, whichever is bigger, and says so. `b` again goes back to
+  painting. The fill is one stroke, so one `^Z` takes it back.
+- **`i`** is the eyedropper. Click any cell, and its character, text
+  color and background go into the current slot. Then it's back to
+  painting.
+- **`Shift`-drag** paints a straight line from where you pressed, at any
+  angle.
+
+`Esc` ends the bucket and the eyedropper.
+
 ### Tables
 
 Pick **Table** from `^T` and click to stamp a table with two columns and
@@ -523,6 +574,7 @@ in a cell:
 | arrows, `Home`, `End` | move in the cell, and on to the next one |
 | `^R` / `^L` | add a row below / a column to the right |
 | `^K` / `^W` | delete the row / the column |
+| `^F` | set the column left, centered or right |
 | `Esc` | stop typing |
 
 Pasting text with tabs or new lines, such as cells copied from a
@@ -726,6 +778,10 @@ When not typing, these vim-style single-letter commands apply:
 | `K` + name | lock or unlock layer | |
 | `1`-`9`, `0` | pick a Pen slot, and the Pen | |
 | `e` | edit the current Pen slot | |
+| `b` / `i` | Pen: fill an area / pick up a cell's look | |
+| `/` | find text (see [Find](#find)) | |
+| `n` / `N` | next / previous match | |
+| `z` | see the whole page (see [Overview](#overview)) | |
 
 Copying also writes the plain-text rendering of the selection to the
 system clipboard for other programs (see
@@ -793,6 +849,26 @@ The canvas is unbounded.
 
 Whenever the viewport is not at `0,0`, the status bar shows the top-left
 origin (for example, `view 3,6`).
+
+### Overview
+
+**`z`** shrinks the whole page to fit the window. Each cell on screen
+stands for a square block of the drawing and shows its most telling
+character, a piece of line if it has one, so outlines stay readable.
+The part you were looking at shows as a blue rectangle. Move it with the
+arrow keys and press `Enter` or `z` to go there, or click a spot to go
+straight to it. `Esc` goes back to where you were. If the page already
+fits, `z` says so.
+
+### Find
+
+**`/`** asks what to find, then goes to the first match: in loose text,
+box and shape labels, line labels, widgets and table cells, on every
+page. **`n`** goes to the next match and **`N`** back, round from the
+end to the start. A match is selected and scrolled into view, on its own
+page, and the status bar says which match it is. Case doesn't matter.
+Shapes on hidden or locked layers are left out, since they can't be
+selected.
 
 ## Autosave
 
@@ -897,9 +973,11 @@ Export settings from `S` and the Pen's slots (`pens`, when they differ
 from the defaults) are stored in the file as well.
 
 A line's bends are `bends`, in order from start to end, such as
-`bends: [[8, 3], [14, 0]]`. A table has its `x0` and `y0`, and `cells`,
+`bends: [[8, 3], [14, 0]]`. Its label is `text`, as for a box. A table has its `x0` and `y0`, and `cells`,
 one row per line, such as `- [City, People]`. Its rows set its height.
-It has an `x1` only when a drag made it wider than its text.
+It has an `x1` only when a drag made it wider than its text, and an
+`align` with a letter per column (`l`, `c` or `r`) only when a column
+isn't left.
 Its `value` is the lines between rows: 0 under the first row, 1 between
 every row, 2 none.
 
@@ -912,7 +990,8 @@ original file intact.
 ## Export
 
 **`^E`** writes every format enabled in the export settings: Markdown,
-PNG, JPEG, SVG, and HTML (only Markdown is enabled by default). For
+PNG, JPEG, SVG, HTML, PIC, LaTeX and Graphviz (only Markdown is enabled
+by default). For
 `mock.adraw` with all formats enabled, it writes `mock.md`, `mock.png`,
 `mock.jpg`, `mock.svg`, and `mock.html` in the same directory. Untitled
 drawings prompt for a name first.
@@ -924,8 +1003,10 @@ its exported output. Exporting does not save the drawing (`^S` does).
 **`S`** opens the export settings dialog (arrow keys or mouse to
 navigate):
 
-- **Write**: press `Space` to toggle a format. At least one format must
-  remain selected.
+- **Write**: the picture formats, Markdown to HTML. Press `Space` to
+  toggle one. At least one format, in this row or the next, must remain
+  selected.
+- **Draw**: the formats drawn from the shapes: PIC, LaTeX and Graphviz.
 - **Font**: pixel size for non-Markdown formats: 10, 12, 14, 16, 20, or
   24 (default 12). At 12 px, each cell is 7x15 px in PNG, JPEG, and SVG.
   The dialog shows the resulting pixel dimensions of the current page.
@@ -970,6 +1051,18 @@ omitted.
   the browser's monospace font (line joins depend on that font). To
   embed the diagram in another page, copy both the `<style>` tag and the
   `<pre>` block.
+- **PIC** (`.pic`) is for troff and groff, such as man pages: run it
+  through `groff -p`. **LaTeX** (`.tex`) is a TikZ picture; put
+  `\usepackage{tikz}` in your preamble, and use xelatex or lualatex for
+  characters outside ASCII. Both draw every shape as real lines,
+  rectangles, ellipses and text, one unit per cell, so labels sit where
+  they do on screen. Widgets go out as their characters.
+- **Graphviz** (`.dot`) writes the drawing as a graph: shapes are nodes,
+  with their kind, label, style and colors, and a line or arrow joined
+  to a shape at both ends is an edge, with its label. Tables become HTML
+  tables. Lines with a loose end, fills and paint have no place in a
+  graph and are left out, with a comment that says how many. The nodes
+  keep their places for `neato -n`; `dot` lays them out anew.
 
 ## Cmd keys in Ghostty
 

@@ -108,6 +108,9 @@ type app struct {
 	library   *library   // the L library, while it is open; see library.go
 	pens      []penSlot  // the Pen's slots, saved with the drawing; see pen.go
 	pen       int        // the slot the Pen paints with
+	penMode   int        // what a click with the Pen does: paint, fill or pick up
+	findQ     string     // what / looked for last; see find.go
+	over      *overview  // the z overview, while it is open; see overview.go
 	penEdit   *penEditor // the slot editor, while it is open
 }
 
@@ -332,6 +335,10 @@ func (a *app) key(ev *tcell.EventKey) bool {
 		a.penEditKey(ev)
 		return false
 	}
+	if a.over != nil {
+		a.overviewKey(ev)
+		return false
+	}
 	if a.settings != nil {
 		a.settingsKey(ev)
 		return false
@@ -541,7 +548,7 @@ func (a *app) dropIfEmpty() {
 	if len(o.Text) != 1 || o.Text[0] != "" {
 		return
 	}
-	if hasLabel(o.Kind) {
+	if hasLabel(o.Kind) || isLine(o.Kind) {
 		o.Text = nil
 		a.tl, a.tc = 0, 0
 		return
@@ -608,7 +615,7 @@ func (a *app) stopTyping() {
 		for len(o.Text) > 1 && o.Text[len(o.Text)-1] == "" {
 			o.Text = o.Text[:len(o.Text)-1]
 		}
-		if hasLabel(o.Kind) && len(o.Text) == 1 && o.Text[0] == "" {
+		if (hasLabel(o.Kind) || isLine(o.Kind)) && len(o.Text) == 1 && o.Text[0] == "" {
 			o.Text = nil
 		}
 	}
@@ -634,7 +641,14 @@ func (a *app) cursor() (int, int) {
 	if a.edit >= 0 && a.edit < len(a.objs) {
 		o := a.objs[a.edit]
 		if len(o.Text) == 0 {
+			if isLine(o.Kind) {
+				return o.lineLabelCursor()
+			}
 			return o.labelCursor()
+		}
+		if isLine(o.Kind) {
+			x, y := o.lineLabelStart(a.tl)
+			return x + a.tc, y
 		}
 		if hasLabel(o.Kind) {
 			x, y := o.labelStart(a.tl)
@@ -663,6 +677,7 @@ func (a *app) objectKey(ev *tcell.EventKey) {
 		return
 	case tcell.KeyEscape:
 		a.sel = -1
+		a.penMode = penDraw // Esc also ends fill and pick
 		return
 	case tcell.KeyHome: // back to the top left of the drawing
 		a.vx, a.vy = 0, 0
@@ -719,6 +734,18 @@ func (a *app) objectKey(ev *tcell.EventKey) {
 			a.startLayerKey(ev.Rune())
 		case 'e':
 			a.openPenEdit(a.pen)
+		case 'z':
+			a.openOverview()
+		case '/':
+			a.askFind()
+		case 'n':
+			a.findNext(1)
+		case 'N':
+			a.findNext(-1)
+		case 'b':
+			a.setPenMode(penBucket)
+		case 'i':
+			a.setPenMode(penPick)
 		case 'f':
 			a.turnSel(flipAcross)
 		case 'F':
@@ -754,7 +781,7 @@ func (a *app) objectKey(ev *tcell.EventKey) {
 		switch k := a.objs[a.sel].Kind; {
 		case isTable(k):
 			a.editTable(a.sel, 0, 0)
-		case k == "text" || hasLabel(k):
+		case k == "text" || hasLabel(k) || isLine(k):
 			a.startEditing(a.sel)
 		case isWidget(k):
 			a.editWidget()
@@ -887,6 +914,11 @@ func (a *app) mouse(ev *tcell.EventMouse) {
 		a.swallow = held
 		return
 	}
+	if a.over != nil {
+		a.overviewMouse(sx, sy, b)
+		a.swallow = held
+		return
+	}
 	if a.settings != nil {
 		a.settingsMouse(sx, sy, b)
 		a.swallow = held
@@ -1014,10 +1046,17 @@ func (a *app) press(x, y int, right bool) {
 	a.drag = d
 	if a.tool == toolPen {
 		a.sel = -1 // a selected stroke would show in the selection color, not its own
-		if right {
+		switch {
+		case right:
 			d.mode = dRub
 			a.rub(x, y)
-		} else {
+		case a.penMode == penBucket:
+			a.drag, a.swallow = nil, true
+			a.fill(x, y)
+		case a.penMode == penPick:
+			a.drag, a.swallow = nil, true
+			a.pickUp(x, y)
+		default:
 			d.mode = dPaint
 			a.startStroke(d, x, y)
 		}
@@ -1087,6 +1126,12 @@ func (a *app) dragTo(x, y int) {
 	d.x1, d.y1 = x, y
 	switch d.mode {
 	case dPaint:
+		if a.shift { // a straight line from where the drag began
+			o := newStroke(a.pens[a.pen], a.objs[d.obj].Layer, d.x0, d.y0)
+			eachCell(d.x0, d.y0, x, y, o.paintAt)
+			a.objs[d.obj] = o
+			break
+		}
 		eachCell(px, py, x, y, a.objs[d.obj].paintAt)
 	case dRub:
 		eachCell(px, py, x, y, a.rub)
@@ -1254,6 +1299,8 @@ func (a *app) release() {
 			if r, c, ok := a.objs[d.obj].cellAt(d.x0, d.y0); ok {
 				a.editTable(d.obj, r, c) // a second click on a cell
 			}
+		case isLine(a.objs[d.obj].Kind) && a.objs[d.obj].onLineLabel(d.x0, d.y0):
+			a.startEditing(d.obj) // a second click on a line's label
 		case hasLabel(a.objs[d.obj].Kind) && a.objs[d.obj].inside(d.x0, d.y0):
 			a.startEditing(d.obj) // a second click on a box's label
 		}
@@ -1462,6 +1509,9 @@ func (a *app) render() {
 				s.SetContent(px, py, '+', nil, a.objStyle(i, doomed))
 			}
 		}
+	}
+	if a.over != nil {
+		a.renderOverview()
 	}
 	a.renderPanel()
 	a.renderPenBar()

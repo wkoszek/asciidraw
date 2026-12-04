@@ -45,6 +45,12 @@ func formatOf(path string) (string, bool) {
 		return "svg", true
 	case ".html", ".htm":
 		return "html", true
+	case ".pic":
+		return "pic", true
+	case ".tex":
+		return "tex", true
+	case ".dot", ".gv":
+		return "dot", true
 	}
 	return "", false
 }
@@ -59,7 +65,7 @@ func cmdExport(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "usage: asciidraw export [flags] <file> [output]")
 		fmt.Fprintln(stderr, "\nWith no output, it writes each format saved in the drawing, in its folder.")
 		fmt.Fprintln(stderr, "An output writes just one format; its extension picks .md, .png, .jpg,")
-		fmt.Fprintln(stderr, ".svg or .html.")
+		fmt.Fprintln(stderr, ".svg, .html, .pic (troff), .tex (LaTeX with TikZ) or .dot (Graphviz).")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -74,7 +80,7 @@ func cmdExport(args []string, stdout, stderr io.Writer) int {
 	if out != "" {
 		var ok bool
 		if format, ok = formatOf(out); !ok {
-			fmt.Fprintf(stderr, "asciidraw: %s: the output must end in .md, .png, .jpg, .svg or .html\n", out)
+			fmt.Fprintf(stderr, "asciidraw: %s: the output must end in .md, .png, .jpg, .svg, .html, .pic, .tex or .dot\n", out)
 			return 2
 		}
 	}

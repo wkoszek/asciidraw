@@ -362,6 +362,9 @@ func TestMenuPicksToolAndStyle(t *testing.T) {
 	}
 	a.render()
 	ctrl(a, tcell.KeyDown) // Oval
+	ctrl(a, tcell.KeyDown) // Diamond
+	ctrl(a, tcell.KeyDown) // Cylinder
+	ctrl(a, tcell.KeyDown) // Note
 	ctrl(a, tcell.KeyDown) // Line
 	ctrl(a, tcell.KeyDown) // Arrow
 	a.key(tcell.NewEventKey(tcell.KeyRune, ' ', 0))
@@ -2708,7 +2711,8 @@ func TestExportSettings(t *testing.T) {
 		t.Fatalf("formats: %v", a.exp.Formats)
 	}
 	// Font row follows the cursor: 12 is the default, Right picks 14.
-	ctrl(a, tcell.KeyDown)
+	ctrl(a, tcell.KeyDown) // Draw
+	ctrl(a, tcell.KeyDown) // Font
 	ctrl(a, tcell.KeyRight)
 	if a.exp.Font != 14 {
 		t.Fatalf("font: %d", a.exp.Font)
@@ -3039,8 +3043,9 @@ func TestSettingsButtons(t *testing.T) {
 
 	// Pick the dark theme, walk down to the buttons, and choose Cancel.
 	typeStr(a, "S")
-	ctrl(a, tcell.KeyDown)
-	ctrl(a, tcell.KeyDown)
+	ctrl(a, tcell.KeyDown) // Draw
+	ctrl(a, tcell.KeyDown) // Font
+	ctrl(a, tcell.KeyDown) // Theme
 	ctrl(a, tcell.KeyRight)
 	if a.exp.Theme != "dark" {
 		t.Fatalf("theme: %s", a.exp.Theme)
@@ -3059,8 +3064,9 @@ func TestSettingsButtons(t *testing.T) {
 
 	// A click outside cancels too.
 	typeStr(a, "S")
-	ctrl(a, tcell.KeyDown)
-	ctrl(a, tcell.KeyDown)
+	ctrl(a, tcell.KeyDown) // Draw
+	ctrl(a, tcell.KeyDown) // Font
+	ctrl(a, tcell.KeyDown) // Theme
 	ctrl(a, tcell.KeyRight)
 	click(a, 0, 0)
 	if a.settings != nil || a.exp.Theme != "light" {
@@ -3069,8 +3075,9 @@ func TestSettingsButtons(t *testing.T) {
 
 	// Save writes the file now, with the settings in it.
 	typeStr(a, "S")
-	ctrl(a, tcell.KeyDown)
-	ctrl(a, tcell.KeyDown)
+	ctrl(a, tcell.KeyDown) // Draw
+	ctrl(a, tcell.KeyDown) // Font
+	ctrl(a, tcell.KeyDown) // Theme
 	ctrl(a, tcell.KeyRight)
 	ctrl(a, tcell.KeyEnter)
 	if a.settings != nil || a.dirty || !strings.HasPrefix(a.msg, "Saved ") {

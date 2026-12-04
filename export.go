@@ -14,7 +14,7 @@ import (
 // format that is ticked. They are saved with the drawing.
 
 type exportSettings struct {
-	Formats []string // "md", "png", "jpg", "svg", "html", in that order
+	Formats []string // "md", "png", "jpg", "svg", "html", "pic", "tex", "dot", in that order
 	Font    int      // pixels; sets the size of a PNG or JPEG
 	Theme   string   // "light" or "dark", for images
 	Split   bool     // a drawing with several pages: one file per page
@@ -23,7 +23,13 @@ type exportSettings struct {
 var exportFormats = []struct{ key, ext, name string }{
 	{"md", ".md", "Markdown"}, {"png", ".png", "PNG"}, {"jpg", ".jpg", "JPEG"},
 	{"svg", ".svg", "SVG"}, {"html", ".html", "HTML"},
+	{"pic", ".pic", "PIC"}, {"tex", ".tex", "LaTeX"}, {"dot", ".dot", "Graphviz"},
 }
+
+// pictureFormats is how many of exportFormats copy the picture cell by
+// cell; the rest draw it from its shapes, and the S dialog puts them on a
+// row of their own.
+const pictureFormats = 5
 
 var fontSizes = []int{10, 12, 14, 16, 20, 24}
 
@@ -75,7 +81,7 @@ func fromFileExport(f *fileExport) (exportSettings, error) {
 		}
 		for _, k := range f.Formats {
 			if !slices.ContainsFunc(exportFormats, func(ff struct{ key, ext, name string }) bool { return ff.key == k }) {
-				return e, fmt.Errorf("export: unknown format %q; use md, png, jpg, svg or html", k)
+				return e, fmt.Errorf("export: unknown format %q; use md, png, jpg, svg, html, pic, tex or dot", k)
 			}
 		}
 	}
@@ -106,7 +112,7 @@ func fromFileExport(f *fileExport) (exportSettings, error) {
 // exportBase is a name with any export or drawing extension taken off.
 func exportBase(name string) string {
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".md", ".png", ".jpg", ".jpeg", ".svg", ".html", ".htm", ".yaml", ".yml", ".adraw", ".txt":
+	case ".md", ".png", ".jpg", ".jpeg", ".svg", ".html", ".htm", ".pic", ".tex", ".dot", ".gv", ".yaml", ".yml", ".adraw", ".txt":
 		return strings.TrimSuffix(name, filepath.Ext(name))
 	}
 	return name
@@ -233,6 +239,12 @@ func exportBytes(f exportFile, e exportSettings) ([]byte, error) {
 		return []byte(markdownPages(pics)), nil
 	}
 	switch f.format {
+	case "pic":
+		return renderPIC(f.pages), nil
+	case "tex":
+		return renderTeX(f.pages), nil
+	case "dot":
+		return renderDOT(f.pages), nil
 	case "svg":
 		return renderSVG(f.pages, e.Font, themes[e.Theme]), nil
 	case "html":
@@ -249,7 +261,8 @@ func exportBytes(f exportFile, e exportSettings) ([]byte, error) {
 // ---- the S dialog ----
 
 const (
-	setFormats = iota
+	setFormats = iota // the picture formats
+	setDraw           // the formats drawn from the shapes
 	setFont
 	setTheme
 	setPages
@@ -257,7 +270,15 @@ const (
 	setRows
 )
 
-var setLabels = [setRows]string{"Write", "Font", "Theme", "Pages", ""}
+var setLabels = [setRows]string{"Write", "Draw", "Font", "Theme", "Pages", ""}
+
+// formatAt is the format a column of the Write or Draw row stands for.
+func formatAt(row, col int) int {
+	if row == setDraw {
+		return pictureFormats + col
+	}
+	return col
+}
 
 // The buttons, in the order the dialog shows them.
 const (
@@ -286,9 +307,13 @@ func (a *app) openSettings() {
 // choices are the words in a row, as the dialog shows them.
 func (a *app) choices(row int) []string {
 	switch row {
-	case setFormats:
+	case setFormats, setDraw:
+		fs := exportFormats[:pictureFormats]
+		if row == setDraw {
+			fs = exportFormats[pictureFormats:]
+		}
 		var out []string
-		for _, f := range exportFormats {
+		for _, f := range fs {
 			box := "[ ]"
 			if a.exp.has(f.key) {
 				box = "[x]"
@@ -325,8 +350,8 @@ func (a *app) choices(row int) []string {
 // chosen says whether a word in a row is the one in effect.
 func (a *app) chosen(row, col int) bool {
 	switch row {
-	case setFormats:
-		return a.exp.has(exportFormats[col].key)
+	case setFormats, setDraw:
+		return a.exp.has(exportFormats[formatAt(row, col)].key)
 	case setFont:
 		return a.exp.Font == fontSizes[col]
 	case setTheme:
@@ -342,8 +367,8 @@ func (a *app) chosen(row, col int) bool {
 func (a *app) setPick(row, col int) {
 	e := &a.exp
 	switch row {
-	case setFormats:
-		key := exportFormats[col].key
+	case setFormats, setDraw:
+		key := exportFormats[formatAt(row, col)].key
 		if e.has(key) {
 			if len(e.Formats) == 1 {
 				a.sayErr("Keep at least one format ticked.")
@@ -423,7 +448,7 @@ func (a *app) settingsKey(ev *tcell.EventKey) {
 	move := func(d int) {
 		n := len(a.choices(st.row))
 		st.col[st.row] = (st.col[st.row] + d + n) % n
-		if st.row != setFormats && st.row != setButtons {
+		if st.row != setFormats && st.row != setDraw && st.row != setButtons {
 			a.setPick(st.row, st.col[st.row]) // radio rows follow the cursor
 		}
 	}

@@ -71,7 +71,7 @@ file they write.
 refuses to write over its own input.
 .Bl -tag -width Ds
 .It Cm export
-Save the drawing as Markdown, PNG, JPEG, SVG or HTML.
+Save the drawing as Markdown, PNG, JPEG, SVG, HTML, PIC, LaTeX or Graphviz.
 With no
 .Ar output ,
 it writes each format saved in the drawing's export settings, in the
@@ -86,9 +86,13 @@ it writes just one format, and the extension picks it:
 .Pa .md ,
 .Pa .png ,
 .Pa .jpg ,
-.Pa .svg
+.Pa .svg ,
+.Pa .html ,
+.Pa .pic ,
+.Pa .tex
 or
-.Pa .html .
+.Pa .dot
+.Pq or Pa .gv .
 It uses the export settings saved in the drawing, and the flags override
 them for this run only.
 .Fl -font
@@ -144,10 +148,10 @@ With the Erase tool, a click deletes.
 Delete every shape the rectangle touches, with any tool but the Pen.
 With the Pen, rub out painted cells.
 .It ^T
-Open the menu of tools (Box, Oval, Line, Arrow, Fill, Pen, Table, Erase,
-Select), widgets, styles (ascii, line, round, double, heavy, dashed), and
-lines and arrows: how
-lines run (bend or straight) and arrow heads (end, start, both, none).
+Open the menu of tools (Box, Oval, Diamond, Cylinder, Note, Line, Arrow,
+Fill, Pen, Table, Erase, Select), widgets, styles (ascii, line, round,
+double, heavy, dashed), and lines and arrows: how lines run (bend or
+straight) and arrow heads (end, start, both, none).
 Picking arrow heads also picks the Arrow tool and changes the selected
 arrows.
 Picking bend or straight also picks the Line tool, unless the Arrow tool is
@@ -231,6 +235,17 @@ in heavy, and
 in ascii.
 Oval curves, arrowheads and text don't join.
 .Pp
+The Diamond, Cylinder and Note tools draw a decision, a database and a page
+with its top right corner folded down.
+Drag them like boxes, click inside to type a label, and attach lines to
+them.
+A diamond grows until its label fits inside its slanted sides; Shift while
+dragging gives it an even slant.
+.Pp
+A line or an arrow can carry a label: select it, press Enter and type.
+The label sits on the middle of the line, with a space each side.
+A click on a selected line's label types in it again.
+.Pp
 A line or an arrow bends as many times as you like.
 A selected line shows a
 .Sq +
@@ -259,6 +274,7 @@ cell below; past the last one, they add a row.
 The arrow keys, Home and End move in the cell.
 ^R adds a row below and ^L a column to the right; ^K deletes the row and ^W
 the column.
+^F sets the column left, centered or right.
 Esc stops typing.
 Pasting text with tabs or new lines fills the cells from the cursor's cell,
 the way a spreadsheet takes a paste.
@@ -294,6 +310,20 @@ color, which ^X asks for.
 Enter keeps the slot, Esc puts it back, and a click outside keeps it.
 Strokes already painted keep their own character and colors.
 The slots are saved with the drawing.
+.Pp
+.Cm b
+turns on the bucket: a click fills the area under it, every cell joined to
+it that shows the same character on the same background, with the current
+slot.
+On open canvas it stops at the edge of the drawing or the window, whichever
+is bigger.
+.Cm b
+again goes back to painting.
+.Cm i
+is the eyedropper: a click copies a cell's character and colors into the
+current slot.
+Shift while dragging paints a straight line from where you pressed.
+Esc ends the bucket and the eyedropper.
 .Ss Typing
 Enter starts a new line and Esc stops typing.
 The arrow keys, Home and End move the cursor.
@@ -501,8 +531,23 @@ keeps it.
 All three kinds of file hold the same YAML.
 .It ^E
 Export the drawing in each format ticked in the export settings:
-Markdown, PNG, JPEG, SVG and HTML.
+Markdown, PNG, JPEG, SVG and HTML, which copy the picture, and PIC, LaTeX
+and Graphviz, which draw it from its shapes.
 Only Markdown is ticked at first.
+PIC is for troff: run it through
+.Ic groff -p .
+LaTeX is a TikZ picture, for a document that loads the tikz package; use
+xelatex or lualatex for characters outside ASCII.
+Both draw every shape as lines, rectangles, ellipses and text, one unit per
+cell, and widgets as their characters.
+Graphviz writes the drawing as a graph: shapes are nodes, and a line or arrow
+joined to a shape at both ends is an edge, with its label.
+Lines with a loose end, fills and paint are left out, and a comment says how
+many.
+The nodes keep their places for
+.Ic neato -n ;
+.Ic dot
+lays them out anew.
 For
 .Pa mock.adraw ,
 with every format ticked, it writes
@@ -549,6 +594,18 @@ Scroll up and down; with Shift, sideways.
 Scroll half a window.
 .It Home
 Go back to the top left.
+.It z
+See the whole page, shrunk to fit the window.
+Each cell stands for a square block of the drawing.
+The part you were looking at is a blue rectangle: move it with the arrow
+keys and press Enter or z to go there, or click a spot.
+Esc goes back to where you were.
+.It / , n , N
+Find text in loose text, labels, widgets and table cells, on every page.
+/ asks what to find, n goes to the next match and N back, round from the
+end.
+A match is selected and scrolled into view, on its own page.
+Case doesn't matter, and shapes on hidden or locked layers are left out.
 .It \&?
 Show the key summary.
 .El

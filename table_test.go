@@ -231,3 +231,49 @@ func TestTableDragMakesThatSize(t *testing.T) {
 		t.Fatalf("the drag's size, three columns: %+v", o)
 	}
 }
+
+func TestTableAlign(t *testing.T) {
+	a := cityTable(t)
+	click(a, 14, 4) // the selected table's 2.1M cell
+	ctrl(a, tcell.KeyCtrlF)
+	ctrl(a, tcell.KeyCtrlF) // left, centered, right
+	if a.objs[0].Align != "lr" {
+		t.Fatalf("align %q", a.objs[0].Align)
+	}
+	want := `
+  +-------+--------+
+  | City  | People |
+  +-------+--------+
+  | Paris |   2.1M |
+  | Rome  |   2.8M |
+  | Oslo  |   0.7M |
+  +-------+--------+
+`
+	if got := a.ascii(); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+	if x, _ := a.cursor(); x != 18 { // just after 2.1M, which ends at 17
+		t.Fatalf("the cursor follows the text to the right: x=%d", x)
+	}
+	// A column added before it keeps the letters with their columns.
+	ctrl(a, tcell.KeyBacktab)
+	ctrl(a, tcell.KeyCtrlL)
+	if a.objs[0].Align != "llr" {
+		t.Fatalf("after a new column: %q", a.objs[0].Align)
+	}
+	ctrl(a, tcell.KeyCtrlW)
+	ctrl(a, tcell.KeyEscape)
+	data, _ := encodeYAML(a.objs)
+	if !strings.Contains(string(data), "align: lr") {
+		t.Fatalf("saved:\n%s", data)
+	}
+	back, err := decodeYAML(data)
+	if err != nil || compose(back).String() != a.ascii() {
+		t.Fatalf("reloaded: %v\n%s", err, compose(back).String())
+	}
+	bad := "version: 2\npages:\n- objects:\n  - {kind: table, cells: [[a]], align: x}\n"
+	if _, err := decodeYAML([]byte(bad)); err == nil {
+		t.Fatal("align x should fail")
+	}
+	ctrl(a, tcell.KeyCtrlZ)
+}

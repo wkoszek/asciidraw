@@ -30,6 +30,7 @@ type object struct {
 	Char           rune     // a paint stroke's character; see pen.go
 	Route          int      // how a line or arrow runs: bends once, or straight; see straight.go
 	Bends          [][2]int // a line's bend points, start to end; see bends.go
+	Align          string   // a table's columns: l, c or r each; see table.go
 }
 
 // heads are the ways an arrow can end. The first is the default, so a
@@ -57,7 +58,7 @@ func (o object) headAt(end bool) bool {
 	return false
 }
 
-var kindNames = map[string]string{"box": "Box", "oval": "Oval", "line": "Line", "arrow": "Arrow", "text": "Text", "fill": "Fill", "paint": "Paint", "table": "Table"}
+var kindNames = map[string]string{"box": "Box", "oval": "Oval", "line": "Line", "arrow": "Arrow", "text": "Text", "fill": "Fill", "paint": "Paint", "table": "Table", "diamond": "Diamond", "cylinder": "Cylinder", "note": "Note"}
 
 func init() {
 	for k, d := range widgets {
@@ -67,7 +68,7 @@ func init() {
 
 // boxy kinds are sized by a rectangle and have four corner handles.
 func (o object) boxy() bool {
-	return o.Kind == "box" || o.Kind == "oval" || o.Kind == "fill" || isWidget(o.Kind) || isTable(o.Kind)
+	return hasLabel(o.Kind) || o.Kind == "fill" || isWidget(o.Kind) || isTable(o.Kind)
 }
 
 // fillPatterns are the shades a fill cycles through with Space.
@@ -100,7 +101,7 @@ func (o object) fillRune() rune {
 }
 
 // squarable kinds turn square or round with Shift.
-func (o object) squarable() bool { return o.Kind == "box" || o.Kind == "oval" }
+func (o object) squarable() bool { return o.Kind == "box" || o.Kind == "oval" || o.Kind == "diamond" }
 
 func (o object) clone() object {
 	if o.Text != nil {
@@ -138,6 +139,9 @@ func (o object) draw(c *canvas) {
 						continue
 					}
 				}
+				if o.Kind == "diamond" && !inDiamond(x0, y0, x1, y1, x, y) {
+					continue
+				}
 				c.paint(x, y)
 			}
 		}
@@ -148,6 +152,15 @@ func (o object) draw(c *canvas) {
 		drawLabel(c, o)
 	case "oval":
 		drawOval(c, o.X0, o.Y0, o.X1, o.Y1, st)
+		drawLabel(c, o)
+	case "diamond":
+		drawDiamond(c, o.X0, o.Y0, o.X1, o.Y1, st)
+		drawLabel(c, o)
+	case "cylinder":
+		drawCylinder(c, o.X0, o.Y0, o.X1, o.Y1, st)
+		drawLabel(c, o)
+	case "note":
+		drawNote(c, o.X0, o.Y0, o.X1, o.Y1, st)
 		drawLabel(c, o)
 	case "fill":
 		x0, x1 := order(o.X0, o.X1)
@@ -168,6 +181,7 @@ func (o object) draw(c *canvas) {
 		} else {
 			drawPath(c, o.route(), st, o.headAt(false), o.headAt(true))
 		}
+		drawLineLabel(c, o)
 	case "paint":
 		o.drawStroke(c)
 	case "table":
@@ -209,6 +223,9 @@ func (o *object) normalize() {
 		o.X0, o.X1 = order(o.X0, o.X1)
 		o.Y0, o.Y1 = order(o.Y0, o.Y1)
 	}
+	if o.Kind == "diamond" && (o.X1-o.X0)%2 == 0 {
+		o.X1++ // an even width keeps the tips in the middle
+	}
 	o.fitLabel() // a box or oval is never smaller than its label
 	if isWidget(o.Kind) {
 		o.fixSize()
@@ -247,7 +264,7 @@ type handle struct {
 // line end.
 func (o object) handleAt(x, y int) handle {
 	switch o.Kind {
-	case "box", "oval", "fill", "table", "button", "checkbox", "radio", "input", "dropdown", "tabs", "scrollbar", "progress", "window":
+	case "box", "oval", "diamond", "cylinder", "note", "fill", "table", "button", "checkbox", "radio", "input", "dropdown", "tabs", "scrollbar", "progress", "window":
 		for _, hx := range []bool{false, true} {
 			for _, hy := range []bool{false, true} {
 				px, py := o.X0, o.Y0
@@ -279,7 +296,7 @@ func (o object) label() string {
 	case "fill":
 		x, y, w, h := o.bounds()
 		return fmt.Sprintf("%-6s %c %d×%d at %d,%d", "Fill", o.fillRune(), w, h, x, y)
-	case "box", "oval":
+	case "box", "oval", "diamond", "cylinder", "note":
 		x, y, w, h := o.bounds()
 		if len(o.Text) > 0 {
 			return fmt.Sprintf("%-6s \"%s\" %d×%d", kindNames[o.Kind], strings.Join(o.Text, " "), w, h)
@@ -287,6 +304,9 @@ func (o object) label() string {
 		return fmt.Sprintf("%-6s %d×%d at %d,%d", kindNames[o.Kind], w, h, x, y)
 	case "line", "arrow":
 		s := fmt.Sprintf("%-6s %d,%d→%d,%d", kindNames[o.Kind], o.X0, o.Y0, o.X1, o.Y1)
+		if len(o.Text) > 0 {
+			s = fmt.Sprintf("%-6s %q", kindNames[o.Kind], strings.Join(o.Text, " "))
+		}
 		switch n := len(o.Bends); n {
 		case 0:
 		case 1:

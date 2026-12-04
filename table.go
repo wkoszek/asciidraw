@@ -29,7 +29,8 @@ import (
 // Enter, or a click on a selected table, edits a cell. Tab and Shift-Tab
 // go to the next and previous cell, Enter to the cell below; past the last
 // one they add a row. ^R and ^L add a row below and a column to the right,
-// ^K and ^W delete the row and the column. Pasting text fills the cells:
+// ^K and ^W delete the row and the column. ^F sets the column left,
+// centered or right. Pasting text fills the cells:
 // a tab goes to the next cell, a new line to the next row.
 
 const (
@@ -251,8 +252,9 @@ func drawTable(c *canvas, o object, st boxStyle) {
 	}
 	for r, row := range o.tableCells() {
 		for col, s := range row {
+			x := g.cellX(o, col, s)
 			for i, ch := range []rune(s) {
-				c.set(g.colX[col]+2+i, g.rowY[r], ch)
+				c.set(x+i, g.rowY[r], ch)
 			}
 		}
 	}
@@ -288,7 +290,7 @@ func (a *app) editTable(i, row, col int) {
 	a.setSelection([]int{i}, i)
 	a.tl, a.tcol = row, col
 	a.tc = runeLen(a.objs[i].tableCells()[row][col])
-	a.say("Tab next cell, Enter below; ^R ^L add a row, a column; ^K ^W delete them.")
+	a.say("Tab next cell, Enter below; ^R ^L add row, column; ^K ^W delete; ^F align.")
 }
 
 func (a *app) editingTable() bool {
@@ -298,7 +300,69 @@ func (a *app) editingTable() bool {
 func (a *app) tableCursor() (int, int) {
 	o := a.objs[a.edit]
 	g := o.grid()
-	return g.colX[a.tcol] + 2 + a.tc, g.rowY[a.tl]
+	return g.cellX(o, a.tcol, o.tableCells()[a.tl][a.tcol]) + a.tc, g.rowY[a.tl]
+}
+
+// ---- alignment ----
+
+// Each column sits left, centered or right in its cells: one letter per
+// column in Align, l, c or r. A column with no letter sits left.
+
+var colAlignNames = map[byte]string{'l': "left", 'c': "centered", 'r': "right"}
+
+func (o object) colAlign(col int) byte {
+	if col < len(o.Align) {
+		return o.Align[col]
+	}
+	return 'l'
+}
+
+// setAlign gives column col the alignment a, and drops the letters that
+// change nothing.
+func (o *object) setAlign(col int, a byte) {
+	b := []byte(o.Align)
+	for len(b) <= col {
+		b = append(b, 'l')
+	}
+	b[col] = a
+	o.Align = strings.TrimRight(string(b), "l")
+}
+
+// cellX is where text s starts in column col.
+func (g tableGrid) cellX(o object, col int, s string) int {
+	x, room := g.colX[col]+2, g.colX[col+1]-g.colX[col]-3-runeLen(s)
+	switch o.colAlign(col) {
+	case 'c':
+		x += room / 2
+	case 'r':
+		x += room
+	}
+	return x
+}
+
+// alignColumn is ^F: the column under the cursor goes left, centered,
+// right, and round again.
+func (a *app) alignColumn() {
+	a.typeSnapshot()
+	o := &a.objs[a.edit]
+	next := map[byte]byte{'l': 'c', 'c': 'r', 'r': 'l'}[o.colAlign(a.tcol)]
+	o.setAlign(a.tcol, next)
+	a.say(fmt.Sprintf("Column %d: %s. ^F for the next.", a.tcol+1, colAlignNames[next]))
+}
+
+// moveAligns keeps the letters with their columns when one is added at
+// col (add true) or deleted there.
+func (o *object) moveAligns(col int, add bool) {
+	b := []byte(o.Align)
+	for len(b) <= col {
+		b = append(b, 'l')
+	}
+	if add {
+		b = slices.Insert(b, col, 'l')
+	} else {
+		b = slices.Delete(b, col, col+1)
+	}
+	o.Align = strings.TrimRight(string(b), "l")
 }
 
 // changeCells replaces the cells with what f makes of them, with an undo
@@ -335,6 +399,7 @@ func (a *app) addCol(at int) {
 		}
 		return cells
 	})
+	a.objs[a.edit].moveAligns(at, true)
 }
 
 // nextCell goes to the next cell, adding a row after the last one.
@@ -495,7 +560,10 @@ func (a *app) tableKey(ev *tcell.EventKey) {
 			}
 			return cells
 		})
+		a.objs[a.edit].moveAligns(col, false)
 		a.goCell(a.tl, a.tcol)
+	case tcell.KeyCtrlF:
+		a.alignColumn()
 	}
 }
 

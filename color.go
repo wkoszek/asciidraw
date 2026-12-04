@@ -81,7 +81,7 @@ func colorOf(name string) tcell.Color {
 }
 
 // takesBG says whether a background color fills the inside of a shape.
-func takesBG(kind string) bool { return kind == "box" || kind == "oval" || kind == "window" }
+func takesBG(kind string) bool { return hasLabel(kind) || kind == "window" }
 
 // ---- the palette ----
 

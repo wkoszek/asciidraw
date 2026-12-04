@@ -61,6 +61,7 @@ type fileObject struct {
 	Char  string      `yaml:"char,omitempty"`  // a paint stroke's character
 	Mask  []string    `yaml:"mask,omitempty"`  // a paint stroke's cells: # where painted, from x0, y0
 	Cells []flowRow   `yaml:"cells,omitempty"` // a table's rows of cells
+	Align string      `yaml:"align,omitempty"` // a table's columns: l, c or r each; none means left
 	Value *int        `yaml:"value,omitempty"`
 	Group int         `yaml:"group,omitempty"`
 	ID    int         `yaml:"id,omitempty"`
@@ -189,13 +190,14 @@ func encodeObjects(objs []object) []fileObject {
 		default:
 			f.Style = styles[min(max(o.Style, 0), len(styles)-1)].name
 			f.X0, f.Y0, f.X1, f.Y1 = ptr(o.X0), ptr(o.Y0), ptr(o.X1), ptr(o.Y1)
-			if isWidget(o.Kind) || hasLabel(o.Kind) {
+			if isWidget(o.Kind) || hasLabel(o.Kind) || isLine(o.Kind) {
 				f.Text = o.Text
 			}
 			if isTable(o.Kind) {
 				for _, r := range o.tableCells() {
 					f.Cells = append(f.Cells, r)
 				}
+				f.Align = o.Align
 				f.X1, f.Y1 = nil, nil // it sizes itself to its text,
 				if o.X1-o.X0+1 > naturalWidth(o.colWidths()) {
 					f.X1 = ptr(o.X1) // unless a drag made it wider
@@ -370,7 +372,7 @@ func decodeObjects(fs []fileObject) ([]object, error) {
 				continue // nothing to show
 			}
 		default:
-			if f.Kind != "box" && f.Kind != "oval" && f.Kind != "fill" && f.Kind != "line" && f.Kind != "arrow" && !isWidget(f.Kind) && !isTable(f.Kind) {
+			if !hasLabel(f.Kind) && f.Kind != "fill" && f.Kind != "line" && f.Kind != "arrow" && !isWidget(f.Kind) && !isTable(f.Kind) {
 				return nil, fmt.Errorf("object %d: unknown kind %q", i+1, f.Kind)
 			}
 			st, ok := styleIndex(f.Style)
@@ -379,13 +381,17 @@ func decodeObjects(fs []fileObject) ([]object, error) {
 			}
 			o.Style = st
 			o.X0, o.Y0, o.X1, o.Y1 = val(f.X0), val(f.Y0), val(f.X1), val(f.Y1)
-			if isWidget(f.Kind) || hasLabel(f.Kind) {
+			if isWidget(f.Kind) || hasLabel(f.Kind) || isLine(f.Kind) {
 				o.Text = f.Text
 			}
 			if isTable(f.Kind) {
 				if len(f.Cells) == 0 {
 					return nil, fmt.Errorf("object %d: a table needs cells", i+1)
 				}
+				if strings.Trim(f.Align, "lcr") != "" {
+					return nil, fmt.Errorf("object %d: align %q; each column is l, c or r", i+1, f.Align)
+				}
+				o.Align = strings.TrimRight(f.Align, "l")
 				o.Y1 = o.Y0 // fitTable sizes it from its top left
 				if f.X1 == nil {
 					o.X1 = o.X0

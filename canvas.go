@@ -177,6 +177,9 @@ func (st boxStyle) sample() string {
 const (
 	toolBox = iota
 	toolOval
+	toolDiamond
+	toolCylinder
+	toolNote
 	toolLine
 	toolArrow
 	toolFill
@@ -192,6 +195,9 @@ const shapeTools = toolSelect + 1
 var tools = []struct{ name, kind, help string }{
 	{"Box", "box", "drag a box, Shift: square"},
 	{"Oval", "oval", "drag an oval, Shift: circle"},
+	{"Diamond", "diamond", "a decision, Shift: even"},
+	{"Cylinder", "cylinder", "a database"},
+	{"Note", "note", "a page, corner folded"},
 	{"Line", "line", "drag a line, bent or straight"},
 	{"Arrow", "arrow", "line with a head"},
 	{"Fill", "fill", "shade an area ░▒▓█"},
