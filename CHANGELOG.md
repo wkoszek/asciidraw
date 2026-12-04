@@ -4,6 +4,26 @@ Each release gets a section here, newest first. `make release` copies the
 section for the tag being released into the GitHub release notes, so write it
 before you tag.
 
+## v0.3.0 (2026-12-04)
+
+- The Pen paints free-hand with any character. Pick it from ^T, or press
+  `1` to `9` or `0` to pick one of ten slots and the Pen with it. A bar at
+  the bottom right of the canvas shows the slots in their own colors.
+  Click a slot again, right-click it, or press `e` to change its
+  character, text color and background. Type the character, click one,
+  or give a code point with ^U, such as `U+2588`. Each stroke is one
+  shape, so it moves, recolors and undoes like any other. With the Pen,
+  right-drag rubs out painted cells. The slots save with the drawing.
+- Lines and arrows can run straight at any angle. Pick straight under
+  Lines and arrows in ^T. A 45° line draws as `╲` or `╱`; shallower and
+  steeper ones draw as runs of `─` or `│` joined by slants. Shift snaps
+  a straight line to across, down or a clean slant. Straight lines attach
+  to shapes and follow them. The drawing file saves the choice as
+  `route: straight`.
+- A click that opens a prompt, such as the hex color slot in the C
+  picker, no longer swallows the next click.
+- The README is rewritten to read more easily.
+
 ## v0.2.0 (2026-11-25)
 
 - ^S asks for a name every time, starting with the drawing's own name and
