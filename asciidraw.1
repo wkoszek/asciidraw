@@ -139,9 +139,10 @@ Inside a box or an oval, type that shape's label.
 With a widget tool, a click places the widget.
 With the Erase tool, a click deletes.
 .It right-drag
-Delete every shape the rectangle touches, with any tool.
+Delete every shape the rectangle touches, with any tool but the Pen.
+With the Pen, rub out painted cells.
 .It ^T
-Open the menu of tools (Box, Oval, Line, Arrow, Fill, Erase, Select),
+Open the menu of tools (Box, Oval, Line, Arrow, Fill, Pen, Erase, Select),
 widgets, styles (ascii, line, round, double) and arrow heads (end, start,
 both, none).
 Picking arrow heads also picks the Arrow tool and changes the selected
@@ -200,6 +201,38 @@ in double, and
 .Sq +
 in ascii.
 Oval curves, arrowheads and text don't join.
+.Pp
+The Pen paints free-hand with any character.
+.Cm 1
+to
+.Cm 9
+and
+.Cm 0
+pick one of ten slots, and the Pen with it.
+Each slot holds a character, a text color and a background color.
+A bar at the bottom right of the canvas shows the slots; click one to pick
+it.
+Drag to paint; a fast drag still fills every cell along the way.
+The Pen paints over shapes and never moves them.
+Right-drag rubs out painted cells and leaves other shapes alone.
+Each stroke, from press to release, is one shape: select it with the Select
+tool or the panel to move it, recolor it or delete it.
+.Pp
+.Cm e ,
+a second click on the picked slot, or a right-click on any slot opens the
+slot's editor.
+Type any key to make it the character, or click one of those offered.
+^U asks for a code point, such as
+.Ql 2588
+or
+.Ql U+2588 .
+A character must take one cell.
+A space paints only the background.
+The Text and Back rows offer the default, the 16 palette colors and a hex
+color, which ^X asks for.
+Enter keeps the slot, Esc puts it back, and a click outside keeps it.
+Strokes already painted keep their own character and colors.
+The slots are saved with the drawing.
 .Ss Typing
 Enter starts a new line and Esc stops typing.
 The arrow keys, Home and End move the cursor.

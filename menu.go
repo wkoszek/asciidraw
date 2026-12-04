@@ -196,6 +196,9 @@ func (a *app) pick(item int) {
 	if a.tool == toolArrow {
 		msg += ", heads: " + heads[a.heads].name
 	}
+	if a.tool == toolPen {
+		msg = fmt.Sprintf("Tool: Pen %s. 1-9 and 0 pick a slot, e edits it, right-drag rubs out.", slotKey(a.pen))
+	}
 	a.say(msg)
 }
 

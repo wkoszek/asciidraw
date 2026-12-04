@@ -173,6 +173,7 @@ const (
 	toolLine
 	toolArrow
 	toolFill
+	toolPen
 	toolErase
 	toolSelect
 )
@@ -186,6 +187,7 @@ var tools = []struct{ name, kind, help string }{
 	{"Line", "line", "drag a line, bends once"},
 	{"Arrow", "arrow", "line with a head"},
 	{"Fill", "fill", "shade an area ░▒▓█"},
+	{"Pen", "", "paint any character, 1-0"},
 	{"Erase", "", "drag to delete objects"},
 	{"Select", "", "drag a box to select (v)"},
 	{"Button", "button", "[ OK ]"},

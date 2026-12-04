@@ -31,6 +31,8 @@ const (
 	dErase         // deleting what the rectangle touches
 	dPanel         // holding a row in the object panel, or a Shift-click
 	dSelect        // dragging a selection box with the Select tool
+	dPaint         // painting a stroke with the Pen
+	dRub           // rubbing out painted cells with the Pen's right button
 )
 
 type drag struct {
@@ -100,12 +102,17 @@ type app struct {
 	exported  string          // where the last ^E export went, without an extension
 	wrote     map[string]bool // files ^E wrote this session; it replaces them without asking
 	exp       exportSettings
-	settings  *settings // the S dialog, while it is open; see export.go
-	library   *library  // the L library, while it is open; see library.go
+	settings  *settings  // the S dialog, while it is open; see export.go
+	library   *library   // the L library, while it is open; see library.go
+	pens      []penSlot  // the Pen's slots, saved with the drawing; see pen.go
+	pen       int        // the slot the Pen paints with
+	penEdit   *penEditor // the slot editor, while it is open
 }
 
 // meta is what the drawing keeps besides its pages.
-func (a *app) meta() docMeta { return docMeta{a.pal, a.exp, a.pageLayers()} }
+func (a *app) meta() docMeta {
+	return docMeta{Pal: a.pal, Export: a.exp, Layers: a.pageLayers(), Pens: a.pens}
+}
 
 func (a *app) setMeta(m docMeta) {
 	if m.Pal != nil {
@@ -117,15 +124,19 @@ func (a *app) setMeta(m docMeta) {
 	if m.Layers != nil {
 		a.setLayers(m.Layers)
 	}
+	if m.Pens != nil {
+		a.pens = m.Pens
+	}
 }
 
 func newApp(s tcell.Screen) *app {
-	return &app{s: s, pal: slices.Clone(defaultPal), pages: []page{{}}, sel: -1, selFor: -1, selset: map[int]bool{}, hover: -1, pressed: -1, edit: -1, snap: -1, snapFrom: -1, dropAt: -1, showPanel: true, exp: defaultExport()}
+	return &app{s: s, pal: slices.Clone(defaultPal), pages: []page{{}}, sel: -1, selFor: -1, selset: map[int]bool{}, hover: -1, pressed: -1, edit: -1, snap: -1, snapFrom: -1, dropAt: -1, showPanel: true, exp: defaultExport(), pens: slices.Clone(defaultPens)}
 }
 
 func (a *app) reset() {
 	n := newApp(a.s)
 	n.style, n.tool, n.heads, n.showPanel, n.pal = a.style, a.tool, a.heads, a.showPanel, a.pal // a new drawing keeps the palette
+	n.pens, n.pen = a.pens, a.pen                                                               // and the pens
 	*a = *n
 }
 
@@ -313,6 +324,10 @@ func (a *app) key(ev *tcell.EventKey) bool {
 	}
 	if a.colors != nil {
 		a.pickerKey(ev)
+		return false
+	}
+	if a.penEdit != nil {
+		a.penEditKey(ev)
 		return false
 	}
 	if a.settings != nil {
@@ -693,6 +708,10 @@ func (a *app) objectKey(ev *tcell.EventKey) {
 			a.openLibrary()
 		case 'l', 'H', 'K':
 			a.startLayerKey(ev.Rune())
+		case 'e':
+			a.openPenEdit(a.pen)
+		case '1', '2', '3', '4', '5', '6', '7', '8', '9', '0':
+			a.pickPen((int(ev.Rune()-'0') + 9) % 10)
 		}
 		return
 	}
@@ -802,12 +821,15 @@ func (a *app) promptKey(ev *tcell.EventKey) {
 // ---- mouse ----
 
 func (a *app) mouse(ev *tcell.EventMouse) {
-	if a.prompt != nil {
-		return
-	}
 	sx, sy := ev.Position()
 	b := ev.Buttons()
 	held := b&(tcell.Button1|tcell.Button2) != 0
+	if a.prompt != nil {
+		// The release of a click that opened the prompt lands here, so
+		// track the button: the next click must not be swallowed.
+		a.swallow = held
+		return
+	}
 	if a.aligning && held { // a click picks a choice or cancels, and does nothing else
 		a.swallow = true
 		a.alignMouse(sx, sy)
@@ -838,6 +860,11 @@ func (a *app) mouse(ev *tcell.EventMouse) {
 	}
 	if a.colors != nil {
 		a.pickerMouse(sx, sy, b)
+		a.swallow = held
+		return
+	}
+	if a.penEdit != nil {
+		a.penEditMouse(sx, sy, b)
 		a.swallow = held
 		return
 	}
@@ -899,13 +926,18 @@ func (a *app) mouse(ev *tcell.EventMouse) {
 			}
 		case sx < cw && sy < h:
 			a.mx, a.my = x, y
-			a.hover = a.pickScene().owner(x, y)
+			if a.tool != toolPen { // the Pen paints over shapes; it never grabs them
+				a.hover = a.pickScene().owner(x, y)
+			}
 			a.wheel(b)
 		}
 		return
 	}
 	// A button just went down.
 	switch {
+	case a.inPenBar(sx, sy):
+		a.penBarClick(sx, sy, b&tcell.Button2 != 0)
+		a.swallow = true
 	case a.inPanel(sx, sy):
 		a.stopTyping()
 		a.drag = &drag{mode: dPanel, obj: a.panelItemAt(sx, sy)}
@@ -961,6 +993,17 @@ func (a *app) press(x, y int, right bool) {
 	a.confirm = ""
 	d := &drag{x0: x, y0: y, x1: x, y1: y, obj: -1, before: cloneObjs(a.objs)}
 	a.drag = d
+	if a.tool == toolPen {
+		a.sel = -1 // a selected stroke would show in the selection color, not its own
+		if right {
+			d.mode = dRub
+			a.rub(x, y)
+		} else {
+			d.mode = dPaint
+			a.startStroke(d, x, y)
+		}
+		return
+	}
 	if right || a.tool == toolErase {
 		d.mode = dErase
 		return
@@ -1021,8 +1064,13 @@ func (a *app) press(x, y int, right bool) {
 
 func (a *app) dragTo(x, y int) {
 	d := a.drag
+	px, py := d.x1, d.y1
 	d.x1, d.y1 = x, y
 	switch d.mode {
+	case dPaint:
+		eachCell(px, py, x, y, a.objs[d.obj].paintAt)
+	case dRub:
+		eachCell(px, py, x, y, a.rub)
 	case dMove:
 		dx, dy := x-d.x0, y-d.y0
 		for _, o := range d.origs { // nothing may cross the top or left edge
@@ -1183,6 +1231,10 @@ func (a *app) release() {
 			a.sel = 0
 		}
 		a.commit(d.before)
+	case dPaint:
+		a.commit(d.before)
+	case dRub:
+		a.commit(d.before)
 	case dErase:
 		hits := objectsInScene(a.pickScene(), d.x0, d.y0, d.x1, d.y1)
 		for _, i := range hits {
@@ -1300,6 +1352,9 @@ func (a *app) render() {
 			if bg := scene.bgAt(x, y); bg != "" {
 				st = st.Background(colorOf(bg))
 			}
+			if d != nil && d.mode == dRub && x == d.x1 && y == d.y1 {
+				st = st.Background(tcell.ColorMaroon)
+			}
 			if d != nil && (d.mode == dErase || d.mode == dSelect) {
 				x0, x1 := order(d.x0, d.x1)
 				y0, y1 := order(d.y0, d.y1)
@@ -1326,6 +1381,7 @@ func (a *app) render() {
 		}
 	}
 	a.renderPanel()
+	a.renderPenBar()
 
 	// Status line.
 	bar := tcell.StyleDefault.Background(tcell.ColorDarkSlateGray).Foreground(tcell.ColorWhite)
@@ -1359,8 +1415,11 @@ func (a *app) render() {
 			ps = bar.Foreground(tcell.ColorYellow).Bold(true)
 		}
 		drag := "drag: " + tools[a.previewTool()].name + "  " + styles[a.previewStyle()].sample()
-		if a.previewTool() == toolArrow {
+		switch a.previewTool() {
+		case toolArrow:
 			drag += "  heads " + heads[a.previewHeads()].sample
+		case toolPen:
+			drag = "drag: Pen " + slotKey(a.pen) + "  " + charName(a.pens[a.pen].Char)
 		}
 		x = a.text(x+2, sh-2, drag, ps)
 		// Position readout, right-aligned. The message gets the room between.
@@ -1391,6 +1450,9 @@ func (a *app) render() {
 	}
 	if a.colors != nil {
 		a.renderPicker()
+	}
+	if a.penEdit != nil {
+		a.renderPenEdit()
 	}
 	if a.placer != nil {
 		a.renderPlacer()

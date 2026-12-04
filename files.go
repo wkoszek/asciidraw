@@ -23,6 +23,7 @@ type fileDoc struct {
 	Version int          `yaml:"version"`
 	Palette []string     `yaml:"palette,omitempty"` // the 16 slots in the color panel
 	Export  *fileExport  `yaml:"export,omitempty"`  // the S settings; none means the defaults
+	Pens    []filePen    `yaml:"pens,omitempty"`    // the Pen's 10 slots; none means the defaults
 	Pages   []filePage   `yaml:"pages,omitempty"`
 	Objects []fileObject `yaml:"objects,omitempty"` // version 1 files: one page, no pages list
 }
@@ -32,9 +33,12 @@ type docMeta struct {
 	Pal    []string
 	Export exportSettings
 	Layers []layerState // one per page; missing means nothing hidden or locked
+	Pens   []penSlot    // the Pen's slots
 }
 
-func defaultMeta() docMeta { return docMeta{Pal: slices.Clone(defaultPal), Export: defaultExport()} }
+func defaultMeta() docMeta {
+	return docMeta{Pal: slices.Clone(defaultPal), Export: defaultExport(), Pens: slices.Clone(defaultPens)}
+}
 
 type filePage struct {
 	Hidden  string       `yaml:"hidden,omitempty"` // hidden layers, such as "2a"
@@ -54,6 +58,8 @@ type fileObject struct {
 	X1    *int        `yaml:"x1,omitempty"`
 	Y1    *int        `yaml:"y1,omitempty"`
 	Text  []string    `yaml:"text,omitempty"`
+	Char  string      `yaml:"char,omitempty"` // a paint stroke's character
+	Mask  []string    `yaml:"mask,omitempty"` // a paint stroke's cells: # where painted, from x0, y0
 	Value *int        `yaml:"value,omitempty"`
 	Group int         `yaml:"group,omitempty"`
 	ID    int         `yaml:"id,omitempty"`
@@ -128,7 +134,7 @@ func encodeYAML(objs []object) ([]byte, error) {
 // pages at the end are left out, and so are a palette and settings still
 // at their defaults.
 func encodeDoc(pages [][]object, m docMeta) ([]byte, error) {
-	doc := fileDoc{Version: fileVersion, Export: toFileExport(m.Export)}
+	doc := fileDoc{Version: fileVersion, Export: toFileExport(m.Export), Pens: toFilePens(m.Pens)}
 	if m.Pal != nil && !slices.Equal(m.Pal, defaultPal) {
 		doc.Palette = m.Pal
 	}
@@ -161,9 +167,12 @@ func encodeObjects(objs []object) []fileObject {
 		if o.Layer > 0 && o.Layer < maxLayers {
 			f.Layer = pageChar(o.Layer)
 		}
-		if o.Kind == "text" {
+		switch o.Kind {
+		case "text":
 			f.X0, f.Y0, f.Text = ptr(o.X0), ptr(o.Y0), o.Text
-		} else {
+		case "paint":
+			f.X0, f.Y0, f.Char, f.Mask = ptr(o.X0), ptr(o.Y0), string(o.Char), o.Text
+		default:
 			f.Style = styles[min(max(o.Style, 0), len(styles)-1)].name
 			f.X0, f.Y0, f.X1, f.Y1 = ptr(o.X0), ptr(o.Y0), ptr(o.X1), ptr(o.Y1)
 			if isWidget(o.Kind) || hasLabel(o.Kind) {
@@ -201,9 +210,13 @@ func decodeDoc(data []byte) ([][]object, docMeta, error) {
 	if err != nil {
 		return nil, docMeta{}, err
 	}
-	m := docMeta{Pal: pal, Export: ex}
 	var doc fileDoc
 	yaml.Unmarshal(data, &doc) // read already, without error
+	pens, err := fromFilePens(doc.Pens)
+	if err != nil {
+		return nil, docMeta{}, err
+	}
+	m := docMeta{Pal: pal, Export: ex, Pens: pens}
 	for n, p := range doc.Pages {
 		var l layerState
 		var e1, e2 error
@@ -310,6 +323,21 @@ func decodeObjects(fs []fileObject) ([]object, error) {
 		case "text":
 			o.X0, o.Y0, o.Text = val(f.X0), val(f.Y0), f.Text
 			if len(o.Text) == 0 {
+				continue // nothing to show
+			}
+		case "paint":
+			r := []rune(f.Char)
+			if len(r) != 1 {
+				return nil, fmt.Errorf("object %d: a paint stroke needs one character, not %q", i+1, f.Char)
+			}
+			if err := penCharOK(r[0]); err != nil {
+				return nil, fmt.Errorf("object %d: %w", i+1, err)
+			}
+			o.Char, o.X0, o.Y0, o.Text = r[0], val(f.X0), val(f.Y0), f.Mask
+			if err := o.fitStroke(); err != nil {
+				return nil, fmt.Errorf("object %d: %w", i+1, err)
+			}
+			if o.cells() == 0 {
 				continue // nothing to show
 			}
 		default:

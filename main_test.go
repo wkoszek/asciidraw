@@ -368,6 +368,7 @@ func TestMenuPicksToolAndStyle(t *testing.T) {
 	if a.tool != toolArrow || a.menu == nil {
 		t.Fatalf("Space should pick and stay open: tool=%d", a.tool)
 	}
+	ctrl(a, tcell.KeyDown) // Pen
 	ctrl(a, tcell.KeyDown) // Erase
 	ctrl(a, tcell.KeyDown) // Select
 	ctrl(a, tcell.KeyDown) // ascii

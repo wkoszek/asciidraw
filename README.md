@@ -108,9 +108,10 @@ press `Esc` to leave text entry.
   finish). With the Erase tool, a click deletes instead. Clicking inside
   a box or oval edits its label (see [Labels](#labels)).
 - **Right-drag** a rectangle to delete every shape it touches, from any
-  tool. The Erase tool does the same with a left drag.
+  tool but the Pen. The Erase tool does the same with a left drag. With
+  the Pen, right-drag rubs out painted cells (see [Pen](#pen)).
 - **`^T`** opens the tool menu: tools (Box, Oval, Line, Arrow, Fill,
-  Erase, Select), styles (`ascii`, `line`, `round`, `double`), widgets,
+  Pen, Erase, Select), styles (`ascii`, `line`, `round`, `double`), widgets,
   and **Arrow heads** (`──>` default, `<──`, `<─>`, or none). Navigate
   with arrow keys, `Space` to select, `Enter` to select and close,
   `Esc` to close, or click a row. The status bar previews each style.
@@ -429,6 +430,36 @@ then press **`Space`** or **`t`** to cycle shades: `░ ▒ ▓ █`, then ASCII
 `. : % #`, then back to `░`. All are standard characters requiring no
 special font. Fills never intercept clicks meant for a box above them.
 
+### Pen
+
+The Pen paints free-hand with any character. Pick it from `^T`, or
+press a digit: `1` to `9` and `0` pick one of ten slots and the Pen
+with it. A bar at the bottom right of the canvas shows the slots, each
+drawn in its own colors. Click a slot to pick it.
+
+Drag to paint. A fast drag still fills every cell along the way. The
+Pen paints over shapes; it never moves them. Right-drag rubs out
+painted cells, and leaves other shapes alone.
+
+Each stroke, from press to release, is one shape. Select it with the
+Select tool (`v`) or the panel, then move it, recolor it with `C`, or
+delete it like any other shape. `^Z` takes back a whole stroke.
+
+To change a slot, click it again, right-click it, or press **`e`**. The
+editor has three rows:
+
+- **Char**: type any key to make it the character, or click one of the
+  characters offered. `^U` asks for a code point, such as `2588` or
+  `U+2588` for `█`. A character must take one cell; wide ones, such as
+  `中`, are turned away. A space paints only the background.
+- **Text** and **Back**: the default, your 16 palette colors, and a
+  slot for a hex color. `^X`, or a click on that slot, asks for one.
+
+A preview shows the result. Arrow keys move, `Enter` keeps the slot,
+`Esc` puts it back, and a click outside keeps it. Changing a slot
+leaves strokes already painted as they are. The slots are saved with
+the drawing.
+
 ### Colors
 
 Select one or more shapes and press **`C`** to open the color dialog. It
@@ -601,6 +632,8 @@ When not typing, these vim-style single-letter commands apply:
 | `l` + name | move selection to layer (or switch current layer) | |
 | `H` + name | hide or show layer | |
 | `K` + name | lock or unlock layer | |
+| `1`-`9`, `0` | pick a Pen slot, and the Pen | |
+| `e` | edit the current Pen slot | |
 
 Copying also writes the plain-text rendering of the selection to the
 system clipboard for other programs (see
@@ -741,9 +774,25 @@ second object is standalone text. On page 2, omitting `style` defaults
 to `ascii`. Each `id` identifies a shape for line attachments and only
 needs to be unique within its page.
 
+A Pen stroke is `kind: paint`. It has a `char`, its colors, and a
+`mask`: one string per row, starting at `x0`, `y0`, with `#` where the
+stroke covers a cell:
+
+```yaml
+      - kind: paint
+        x0: 3
+        y0: 2
+        char: ▒
+        mask:
+          - '###'
+          - '  ##'
+        fg: '#ef4444'
+```
+
 Older `version: 1` files (a top-level `objects` list with no `pages`)
 open as a single page and upgrade to `version: 2` on the next save.
-Export settings from `S` are stored in the file as well.
+Export settings from `S` and the Pen's slots (`pens`, when they differ
+from the defaults) are stored in the file as well.
 
 Opening a `.txt` or `.md` file imports it as a single text shape. For
 Markdown, asciidraw extracts the first backtick-fenced code block, or

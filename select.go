@@ -221,7 +221,7 @@ func (a *app) toggleGroup() {
 func (a *app) cycleStyle() {
 	var styled []int
 	for _, i := range a.selected() {
-		if a.objs[i].Kind != "text" { // text has no style
+		if k := a.objs[i].Kind; k != "text" && k != "paint" { // text and paint have no style
 			styled = append(styled, i)
 		}
 	}
@@ -231,7 +231,7 @@ func (a *app) cycleStyle() {
 		return
 	}
 	cur := a.objs[styled[len(styled)-1]].Style
-	if a.sel >= 0 && a.sel < len(a.objs) && a.objs[a.sel].Kind != "text" {
+	if a.sel >= 0 && a.sel < len(a.objs) && a.objs[a.sel].Kind != "text" && a.objs[a.sel].Kind != "paint" {
 		cur = a.objs[a.sel].Style
 	}
 	next := (cur + 1) % len(styles)

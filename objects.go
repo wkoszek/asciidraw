@@ -24,9 +24,10 @@ type object struct {
 	FG    string // text color by name, "" for the default; see color.go
 	BG    string // background color by name
 
-	HAlign, VAlign int // where a box's or oval's label sits: -1 left/top, 0 center, 1 right/bottom
-	Layer          int // 0 to 61, named 0-9, a-z, A-Z; see layers.go
-	Heads          int // which ends of an arrow get a head; index into heads
+	HAlign, VAlign int  // where a box's or oval's label sits: -1 left/top, 0 center, 1 right/bottom
+	Layer          int  // 0 to 61, named 0-9, a-z, A-Z; see layers.go
+	Heads          int  // which ends of an arrow get a head; index into heads
+	Char           rune // a paint stroke's character; see pen.go
 }
 
 // heads are the ways an arrow can end. The first is the default, so a
@@ -54,7 +55,7 @@ func (o object) headAt(end bool) bool {
 	return false
 }
 
-var kindNames = map[string]string{"box": "Box", "oval": "Oval", "line": "Line", "arrow": "Arrow", "text": "Text", "fill": "Fill"}
+var kindNames = map[string]string{"box": "Box", "oval": "Oval", "line": "Line", "arrow": "Arrow", "text": "Text", "fill": "Fill", "paint": "Paint"}
 
 func init() {
 	for k, d := range widgets {
@@ -158,6 +159,8 @@ func (o object) draw(c *canvas) {
 		}
 	case "line", "arrow":
 		drawPath(c, o.route(), st, o.headAt(false), o.headAt(true))
+	case "paint":
+		o.drawStroke(c)
 	case "text":
 		// Spaces are see-through, so text can sit on top of other shapes.
 		for i, line := range o.Text {
@@ -255,6 +258,12 @@ func (o object) label() string {
 		return fmt.Sprintf("%-6s %d×%d at %d,%d", kindNames[o.Kind], w, h, x, y)
 	case "line", "arrow":
 		return fmt.Sprintf("%-6s %d,%d→%d,%d", kindNames[o.Kind], o.X0, o.Y0, o.X1, o.Y1)
+	case "paint":
+		ch := string(o.Char)
+		if o.Char == ' ' {
+			ch = "␠"
+		}
+		return fmt.Sprintf("%-6s %s %d cells at %d,%d", "Paint", ch, o.cells(), o.X0, o.Y0)
 	case "progress", "scrollbar":
 		return fmt.Sprintf("%-6s %d%%", kindNames[o.Kind], o.Value)
 	case "text":
