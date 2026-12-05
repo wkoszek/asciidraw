@@ -140,12 +140,15 @@ So far only unit tests cover `sysclip.go`.
       Then `make release PUBLISH_AUR=1`, or flip `PUBLISH_AUR` in the
       Makefile. The PKGBUILD builds and passes namcap in an Arch container.
       Add `yay -S asciidraw-bin` to the README.
-- [ ] Nix: the package builds on the branch `wkoszek/nixpkgs:asciidraw-init`
-      (two commits, with the Assisted-by trailers nixpkgs requires), at
-      0.5.0. Bump it to the latest release and its two hashes, review it,
-      then open the PR with a description in your own words; their policy
-      bans AI-written PR prose. The tested copy is
-      `packaging/nix/package.nix`.
+- [x] Nix, upstream: `flake.nix` and `default.nix`, so
+      `nix run github:wkoszek/asciidraw` works. `make nixcheck` builds it
+      in Docker and fixes `vendorHash` after `go.mod` changes; run it then.
+- [ ] Nix, in nixpkgs: https://github.com/NixOS/nixpkgs/pull/597755 was
+      closed. RossSmyth: the package doesn't meet
+      https://github.com/NixOS/nixpkgs/tree/master/pkgs#quick-start-to-adding-a-package
+      yet (too new, too few users, and sent by its own author), so keep the
+      expression upstream and come back once the tool matures. Best if a
+      user other than me sends it.
 - [ ] MacPorts: a Portfile using the Go port group.
 - [ ] Chocolatey, if Windows users ask. Scoop and winget cover most of them.
 

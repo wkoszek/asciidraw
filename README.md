@@ -61,6 +61,18 @@ BSDs, and a `.zip` for Windows. For packagers, each release has the
 source and, separately, every Go module it needs
 (`asciidraw_<version>_vendor.tar.gz`), so it builds with no network.
 
+With [Nix](https://nixos.org), on Linux or macOS:
+
+```sh
+nix run github:wkoszek/asciidraw                 # try it once
+nix profile install github:wkoszek/asciidraw     # keep it
+```
+
+The flake also has an overlay, `overlays.default`, for a NixOS or
+home-manager configuration. Without flakes, `nix-build` in a checkout
+builds it, and `nix-env -if .` installs it. Either way you get the man
+page too. `asciidraw --version` prints the commit it was built from.
+
 With Go 1.24 or newer:
 
 ```sh
