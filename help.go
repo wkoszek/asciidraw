@@ -38,7 +38,7 @@ var helpRight = []string{
 	"  y d p x        copy/cut/paste/del",
 	"  ^D  ]  [       dup, front, back",
 	"  t  T           style, label spot",
-	"  C  a           colors, align",
+	"  C  a  m        colors, align, name",
 	"  f F  r R       flip, turn",
 	"  Enter          edit label/text/cell",
 	"  Space          toggle, next shade",

@@ -6,20 +6,27 @@ import (
 )
 
 // / finds text anywhere in the drawing: loose text, labels on shapes and
-// lines, widgets, and table cells, on every page. n goes to the next
-// match and N back, round from the end to the start. A match is selected
-// and scrolled into view, on its own page. Case doesn't matter. Shapes on
-// hidden or locked layers are left out, since they can't be selected.
+// lines, widgets, table cells and shape names, on every page. n goes to
+// the next match and N back, round from the end to the start. A match is
+// selected and scrolled into view, on its own page. Case doesn't matter.
+// Shapes on hidden or locked layers are left out, since they can't be
+// selected.
 
-// findText is the text a shape carries.
+// findText is the text a shape carries, and its name.
 func findText(o object) string {
+	var s string
 	switch {
 	case o.Kind == "paint":
-		return "" // its Text is a mask, not words
+		// its Text is a mask, not words
 	case isTable(o.Kind):
-		return strings.ReplaceAll(strings.Join(o.Text, "\n"), "\t", " ")
+		s = strings.ReplaceAll(strings.Join(o.Text, "\n"), "\t", " ")
+	default:
+		s = strings.Join(o.Text, "\n")
 	}
-	return strings.Join(o.Text, "\n")
+	if o.Name != "" {
+		s += "\n" + o.Name
+	}
+	return s
 }
 
 func (a *app) askFind() {

@@ -52,6 +52,7 @@ type filePage struct {
 // leaving out fields a kind doesn't use.
 type fileObject struct {
 	Kind  string      `yaml:"kind"`
+	Name  string      `yaml:"name,omitempty"` // what the panel calls it
 	Style string      `yaml:"style,omitempty"`
 	X0    *int        `yaml:"x0,omitempty"`
 	Y0    *int        `yaml:"y0,omitempty"`
@@ -178,7 +179,7 @@ func encodeDoc(pages [][]object, m docMeta) ([]byte, error) {
 func encodeObjects(objs []object) []fileObject {
 	out := []fileObject{}
 	for _, o := range objs {
-		f := fileObject{Kind: o.Kind, Group: o.Group, ID: o.ID, From: toFileAnchor(o.From), To: toFileAnchor(o.To), FG: o.FG, BG: o.BG}
+		f := fileObject{Kind: o.Kind, Name: o.Name, Group: o.Group, ID: o.ID, From: toFileAnchor(o.From), To: toFileAnchor(o.To), FG: o.FG, BG: o.BG}
 		if o.Layer > 0 && o.Layer < maxLayers {
 			f.Layer = pageChar(o.Layer)
 		}
@@ -336,6 +337,7 @@ func decodeObjects(fs []fileObject) ([]object, error) {
 			*c = name
 		}
 		o.FG, o.BG = f.FG, f.BG
+		o.Name = cleanName(f.Name)
 		if f.Layer != "" {
 			l, ok := layerOf([]rune(f.Layer)[0])
 			if !ok || len([]rune(f.Layer)) != 1 {

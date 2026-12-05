@@ -736,6 +736,8 @@ func (a *app) objectKey(ev *tcell.EventKey) {
 			a.openPenEdit(a.pen)
 		case 'z':
 			a.openOverview()
+		case 'm':
+			a.askShapeName()
 		case '/':
 			a.askFind()
 		case 'n':
@@ -808,7 +810,11 @@ func (a *app) deleteSel() {
 // describe names a selection for a status message: "Box" or "3 shapes".
 func (a *app) describe(idx []int) string {
 	if len(idx) == 1 {
-		return kindNames[a.objs[idx[0]].Kind]
+		o := a.objs[idx[0]]
+		if o.Name != "" {
+			return kindNames[o.Kind] + " " + o.Name
+		}
+		return kindNames[o.Kind]
 	}
 	return fmt.Sprintf("%d shapes", len(idx))
 }

@@ -386,6 +386,13 @@ A cell is about twice as tall as it is wide, so a turned drawing looks
 stretched.
 .It C
 Open the color panel for text and background colors.
+.It m
+Name the selected shape, such as sidebar, so its row in the panel reads
+.Dq Box sidebar
+rather than its size and position.
+The prompt starts with the current name; clear it to take the name away.
+Names are saved with the drawing, found by /, and never drawn or
+exported.
 .It T
 Open a small window with nine buttons, from top left to bottom right, to
 choose where the label sits in a box or an oval.
@@ -601,7 +608,8 @@ The part you were looking at is a blue rectangle: move it with the arrow
 keys and press Enter or z to go there, or click a spot.
 Esc goes back to where you were.
 .It / , n , N
-Find text in loose text, labels, widgets and table cells, on every page.
+Find text in loose text, labels, widgets, table cells and shape names, on
+every page.
 / asks what to find, n goes to the next match and N back, round from the
 end.
 A match is selected and scrolled into view, on its own page.

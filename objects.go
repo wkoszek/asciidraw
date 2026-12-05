@@ -10,6 +10,7 @@ import (
 // widgets use both points; text sits at (X0, Y0).
 type object struct {
 	Kind  string // "box", "line", "arrow", "text"
+	Name  string // what the panel calls it, like "sidebar"; see name.go
 	X0    int
 	Y0    int
 	X1    int
@@ -292,6 +293,9 @@ func (o object) handleAt(x, y int) handle {
 }
 
 func (o object) label() string {
+	if o.Name != "" {
+		return fmt.Sprintf("%-6s %s", kindNames[o.Kind], o.Name)
+	}
 	switch o.Kind {
 	case "fill":
 		x, y, w, h := o.bounds()

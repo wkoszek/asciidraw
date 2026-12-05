@@ -424,6 +424,14 @@ its shape, click to select, `Shift+click` to toggle selection, and drag
 rows up or down to change stacking order. **`^O`** toggles the panel; it
 hides automatically when the terminal is narrower than 72 columns.
 
+A row describes its shape from what the shape holds: a box's label, or
+its size and position when it has none. To give a row a clearer name,
+select one shape and press **`m`**. Type a name such as `sidebar` and
+press `Enter`; the row then reads `Box sidebar`. The prompt starts with
+the current name, so `^U` and `Enter` take it away. Names never appear
+on the canvas or in exports, `/` finds them, and they are saved with the
+drawing.
+
 ### Stacking order
 
 Shapes render in panel order, top to bottom, so lower rows paint over
@@ -779,6 +787,7 @@ When not typing, these vim-style single-letter commands apply:
 | `1`-`9`, `0` | pick a Pen slot, and the Pen | |
 | `e` | edit the current Pen slot | |
 | `b` / `i` | Pen: fill an area / pick up a cell's look | |
+| `m` | name the selected shape (see [The panel](#the-panel)) | |
 | `/` | find text (see [Find](#find)) | |
 | `n` / `N` | next / previous match | |
 | `z` | see the whole page (see [Overview](#overview)) | |
@@ -863,10 +872,11 @@ fits, `z` says so.
 ### Find
 
 **`/`** asks what to find, then goes to the first match: in loose text,
-box and shape labels, line labels, widgets and table cells, on every
-page. **`n`** goes to the next match and **`N`** back, round from the
-end to the start. A match is selected and scrolled into view, on its own
-page, and the status bar says which match it is. Case doesn't matter.
+box and shape labels, line labels, widgets, table cells and shape
+names, on every page. **`n`** goes to the next match and **`N`** back,
+round from the end to the start. A match is selected and scrolled into
+view, on its own page, and the status bar says which match it is. Case
+doesn't matter.
 Shapes on hidden or locked layers are left out, since they can't be
 selected.
 
@@ -924,6 +934,7 @@ version: 2
 pages:
   - objects:
       - kind: box
+        name: login form
         style: round
         x0: 2
         y0: 1
@@ -947,10 +958,10 @@ pages:
         id: 1
 ```
 
-In this two-page drawing, the first box's `text` is its label and the
-second object is standalone text. On page 2, omitting `style` defaults
-to `ascii`. Each `id` identifies a shape for line attachments and only
-needs to be unique within its page.
+In this two-page drawing, the first box's `text` is its label, `name`
+is what the panel calls it, and the second object is standalone text.
+On page 2, omitting `style` defaults to `ascii`. Each `id` identifies a
+shape for line attachments and only needs to be unique within its page.
 
 A Pen stroke is `kind: paint`. It has a `char`, its colors, and a
 `mask`: one string per row, starting at `x0`, `y0`, with `#` where the
