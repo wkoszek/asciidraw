@@ -1,4 +1,4 @@
-.PHONY: all build run test fmt vet check install uninstall clean check-conflicts snapshot pkgtest rel release notes next changelog hooks help
+.PHONY: all build run test fmt vet check install uninstall clean check-conflicts snapshot pkgtest nixcheck rel release notes next changelog hooks help
 
 BINARY_NAME = asciidraw
 GOBIN := $(shell go env GOPATH)/bin
@@ -70,6 +70,10 @@ snapshot: check-conflicts
 ## pkgtest: install each Linux package from dist/ in Docker and check it
 pkgtest:
 	@scripts/test-packages.sh
+
+## nixcheck: build the flake in Docker; fixes vendorHash after go.mod changes
+nixcheck:
+	@scripts/nix-check.sh
 
 ## hooks: check commit messages in this clone (run once)
 hooks:

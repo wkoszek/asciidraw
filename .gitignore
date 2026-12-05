@@ -23,6 +23,9 @@
 /dist/
 /build/
 
+# What nix-build leaves behind
+/result
+
 # Drawings are private: never commit them. Only the release config is YAML.
 /*.yaml
 /*.yml
