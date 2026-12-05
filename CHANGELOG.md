@@ -4,6 +4,14 @@ Each release gets a section here, newest first. `make release` copies the
 section for the tag being released into the GitHub release notes, so write it
 before you tag.
 
+## v0.6.0 (2026-12-04)
+
+- Shapes take names. Select one, press `m` and type a name such as
+  `sidebar`: the panel row reads `Box sidebar` rather than its size and
+  position, and status messages use it too. `/` finds names. They save
+  with the drawing as `name:` and never show on the canvas or in an
+  export.
+
 ## v0.5.0 (2026-12-04)
 
 - Lines and arrows take labels. Select one, press Enter and type: the
