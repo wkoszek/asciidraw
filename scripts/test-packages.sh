@@ -13,11 +13,18 @@ version=$(sed -n 's/.*"version":"\([^"]*\)".*/\1/p' dist/metadata.json)
 [ -n "$version" ] || { echo "✗ No dist/metadata.json. Run make snapshot or make release first."; exit 1; }
 kinds=${*:-deb rpm apk arch}
 
-# run image platform file install list remove
+# run image platform pattern install list remove
+#
+# The pattern finds the package by its machine, so the version in its name,
+# which each format spells its own way (0.6.1~next, 0.6.1_next), never has
+# to be guessed. A missing package fails here: Docker would otherwise turn
+# the missing path into an empty folder and mount that.
 #
 # The man page is checked in the package's file list, not on disk: slim
 # images (Debian, Ubuntu, Arch) are set up to skip man pages on install.
 run() {
+	set -- "$1" "$2" "$(cd dist && ls $3 2>/dev/null | head -1)" "$4" "$5" "$6"
+	[ -n "$3" ] || { echo "no package in dist/ for this; was it built?"; return 1; }
 	echo "$3 on $1 ($2)"
 	docker run --rm --platform "$2" \
 		-v "$PWD/dist/$3:/pkg/$3:ro" -v "$PWD/examples/boxes.adraw:/drawing.adraw:ro" \
@@ -43,19 +50,19 @@ try() { run "$@" || { echo "  ✗ failed"; fails=$((fails + 1)); }; }
 for k in $kinds; do
 	case $k in
 	deb)
-		try debian:stable-slim linux/arm64 "asciidraw_${version}_arm64.deb" "apt-get install -y" "dpkg -L asciidraw" "apt-get remove -y asciidraw"
-		try ubuntu:latest linux/amd64 "asciidraw_${version}_amd64.deb" "apt-get install -y" "dpkg -L asciidraw" "apt-get remove -y asciidraw"
+		try debian:stable-slim linux/arm64 "asciidraw_*_arm64.deb" "apt-get install -y" "dpkg -L asciidraw" "apt-get remove -y asciidraw"
+		try ubuntu:latest linux/amd64 "asciidraw_*_amd64.deb" "apt-get install -y" "dpkg -L asciidraw" "apt-get remove -y asciidraw"
 		;;
 	rpm)
-		try fedora:latest linux/arm64 "asciidraw-${version}-1.aarch64.rpm" "dnf install -y" "rpm -ql asciidraw" "dnf remove -y asciidraw"
-		try fedora:latest linux/amd64 "asciidraw-${version}-1.x86_64.rpm" "dnf install -y" "rpm -ql asciidraw" "dnf remove -y asciidraw"
+		try fedora:latest linux/arm64 "asciidraw-*.aarch64.rpm" "dnf install -y" "rpm -ql asciidraw" "dnf remove -y asciidraw"
+		try fedora:latest linux/amd64 "asciidraw-*.x86_64.rpm" "dnf install -y" "rpm -ql asciidraw" "dnf remove -y asciidraw"
 		;;
 	apk)
-		try alpine:latest linux/arm64 "asciidraw_${version}_aarch64.apk" "apk add --allow-untrusted" "apk info -L asciidraw | sed s,^,/," "apk del asciidraw"
-		try alpine:latest linux/amd64 "asciidraw_${version}_x86_64.apk" "apk add --allow-untrusted" "apk info -L asciidraw | sed s,^,/," "apk del asciidraw"
+		try alpine:latest linux/arm64 "asciidraw_*_aarch64.apk" "apk add --allow-untrusted" "apk info -L asciidraw | sed s,^,/," "apk del asciidraw"
+		try alpine:latest linux/amd64 "asciidraw_*_x86_64.apk" "apk add --allow-untrusted" "apk info -L asciidraw | sed s,^,/," "apk del asciidraw"
 		;;
 	arch) # the official image is amd64 only
-		try archlinux:latest linux/amd64 "asciidraw-${version}-1-x86_64.pkg.tar.zst" "pacman -U --noconfirm" "pacman -Ql asciidraw" "pacman -R --noconfirm asciidraw"
+		try archlinux:latest linux/amd64 "asciidraw-*-x86_64.pkg.tar.zst" "pacman -U --noconfirm" "pacman -Ql asciidraw" "pacman -R --noconfirm asciidraw"
 		;;
 	*)
 		echo "✗ unknown kind $k; use deb, rpm, apk or arch"
