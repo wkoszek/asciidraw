@@ -37,11 +37,29 @@ brew install wkoszek/tap/asciidraw
 Homebrew core accepts repositories with at least 225 GitHub stars and
 30 days of history; once listed, this becomes `brew install asciidraw`.
 
-Prebuilt packages (`.deb`, `.rpm`, `.apk`, `.pkg.tar.zst`) for Debian,
-Ubuntu, Fedora, Alpine, and Arch are on the
-[releases page](https://github.com/wkoszek/asciidraw/releases), along
-with `.tar.gz` archives for macOS, Linux, and the BSDs, and a `.zip`
-for Windows.
+On Windows, with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add wkoszek https://github.com/wkoszek/scoop-bucket
+scoop install wkoszek/asciidraw
+```
+
+Prebuilt packages for Debian, Ubuntu, Fedora, Alpine, and Arch are on
+the [releases page](https://github.com/wkoszek/asciidraw/releases). Each
+installs the binary and the man page. Download the one for your system
+and machine, then, in the folder you saved it to:
+
+```sh
+sudo apt install ./asciidraw_*_amd64.deb                # Debian, Ubuntu
+sudo dnf install ./asciidraw-*.x86_64.rpm               # Fedora, RHEL
+sudo apk add --allow-untrusted asciidraw_*_x86_64.apk   # Alpine
+sudo pacman -U asciidraw-*-x86_64.pkg.tar.zst           # Arch
+```
+
+The releases page also has `.tar.gz` archives for macOS, Linux, and the
+BSDs, and a `.zip` for Windows. For packagers, each release has the
+source and, separately, every Go module it needs
+(`asciidraw_<version>_vendor.tar.gz`), so it builds with no network.
 
 With Go 1.24 or newer:
 

@@ -1,8 +1,8 @@
 class Asciidraw < Formula
-  desc "Draw ASCII mockups in the terminal with the mouse"
+  desc "Terminal drawing tool for boxes, arrows, tables and mockups"
   homepage "https://github.com/wkoszek/asciidraw"
-  url "https://github.com/wkoszek/asciidraw/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "28fdcff11d8b32b7fe5d9caac116e26cb5f9ef3bdab9e80e32496a01e6a7aecb"
+  url "https://github.com/wkoszek/asciidraw/archive/refs/tags/v0.5.0.tar.gz"
+  sha256 "952fa40434aaff3f53aaed2d6b4e9235718332bfa10b7317bed7c674daafab62"
   license "BSD-2-Clause"
   head "https://github.com/wkoszek/asciidraw.git", branch: "main"
 
@@ -15,6 +15,21 @@ class Asciidraw < Formula
 
   test do
     assert_match version.to_s, shell_output("#{bin}/asciidraw --version")
-    assert_match "usage: asciidraw", shell_output("#{bin}/asciidraw --help")
+
+    (testpath/"box.adraw").write <<~YAML
+      version: 2
+      pages:
+        - objects:
+            - kind: box
+              style: line
+              x0: 0
+              y0: 0
+              x1: 9
+              y1: 2
+              text:
+                - hi
+    YAML
+    system bin/"asciidraw", "export", "box.adraw", "box.md"
+    assert_match "┌────────┐", (testpath/"box.md").read
   end
 end

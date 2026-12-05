@@ -67,8 +67,10 @@ under a third heading, "Widgets".
 
 ## 9. Release it everywhere
 
-The config is in place (`.goreleaser.yaml`, `scripts/macos-sign.sh`). What's
-left is mostly accounts, repos and testing on real machines.
+The config is in place (`.goreleaser.yaml`, `scripts/macos-sign.sh`). Each
+release publishes to GitHub, the Homebrew tap, Scoop and winget; AUR joins
+with `PUBLISH_AUR=1`. What's left is mostly accounts, repos and testing on
+real machines.
 
 ### Ship v0.1.0
 
@@ -91,10 +93,11 @@ Each of these has only been built, not run.
 - [ ] macOS: `brew install wkoszek/tap/asciidraw` on Apple silicon and on
       Intel. It must start with no Gatekeeper warning.
 - [ ] Linux: `brew install` through Homebrew on Linux (it installs casks).
-- [ ] Debian and Ubuntu `.deb`, Fedora `.rpm`, Alpine `.apk`, Arch
-      `.pkg.tar.zst`. Each can run in a Docker container.
-- [ ] `go install github.com/wkoszek/asciidraw@latest`, then
-      `asciidraw --version` prints v0.1.0.
+- [x] Debian and Ubuntu `.deb`, Fedora `.rpm`, Alpine `.apk`, Arch
+      `.pkg.tar.zst`. `make pkgtest` installs each in Docker, runs an
+      export, and removes it. All pass for 0.5.0, arm64 and amd64.
+- [x] `go install github.com/wkoszek/asciidraw@latest`, then
+      `asciidraw --version` prints v0.5.0.
 - [ ] Windows: unzip and run in Windows Terminal. (The README now names
       the autosave folder, `%LocalAppData%\asciidraw\recover`.)
 - [ ] FreeBSD and OpenBSD in a VM.
@@ -122,16 +125,27 @@ So far only unit tests cover `sysclip.go`.
 
 ### Turn on the extra channels
 
-- [ ] Scoop: create the public repo `wkoszek/scoop-bucket`, then release
-      with `PUBLISH_SCOOP=1`. Add `scoop install` to the README.
-- [ ] winget: fork `microsoft/winget-pkgs` to `wkoszek/winget-pkgs`, then
-      release with `PUBLISH_WINGET=1`. Microsoft reviews the first PR by hand.
+- [x] Scoop: `wkoszek/scoop-bucket` is public, started at 0.5.0, and
+      `make release` updates it from 0.6.1 on. `scoop install` is in the
+      README.
+- [ ] winget: the fork is `wkoszek/winget-pkgs`, and `make release` opens
+      a PR for each version. The first,
+      https://github.com/microsoft/winget-pkgs/pull/497405, waits
+      for the Microsoft CLA (agree in a comment on the PR) and a moderator.
+      It passed their validation pipeline on the first try.
       Add `winget install wkoszek.asciidraw` to the README once it merges.
-- [ ] AUR: make an account on aur.archlinux.org, add an SSH key, and store
-      the key in 1Password. Have `make release` read it with `opc`. Release
-      with `AUR_KEY` set. Add `yay -S asciidraw-bin` to the README.
-- [ ] Nix: send a `buildGoModule` package to nixpkgs. That beats a personal
-      NUR repo and needs no Nix on this Mac.
+- [ ] AUR: make an account on aur.archlinux.org and add the public half of
+      the key `aur-wkoszek` in the 1Password vault `bot-inbox`
+      (`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILdggAjKZnthcrr0GDqQowtMhrf3/IfaCve5R2Em2kUt`).
+      Then `make release PUBLISH_AUR=1`, or flip `PUBLISH_AUR` in the
+      Makefile. The PKGBUILD builds and passes namcap in an Arch container.
+      Add `yay -S asciidraw-bin` to the README.
+- [ ] Nix: the package builds on the branch `wkoszek/nixpkgs:asciidraw-init`
+      (two commits, with the Assisted-by trailers nixpkgs requires), at
+      0.5.0. Bump it to the latest release and its two hashes, review it,
+      then open the PR with a description in your own words; their policy
+      bans AI-written PR prose. The tested copy is
+      `packaging/nix/package.nix`.
 - [ ] MacPorts: a Portfile using the Go port group.
 - [ ] Chocolatey, if Windows users ask. Scoop and winget cover most of them.
 
@@ -142,7 +156,10 @@ alive first: a few releases, stars, an issue tracker.
 
 - [ ] homebrew-core: needs about 75 stars or 30 forks and a stable release.
       homebrew-core wants a formula that builds from source, not a cask.
-      Write one with `go build` and a test block.
+      The draft is `packaging/homebrew/asciidraw.rb`: `go build`, the man
+      page, and a test that exports a box. It is at 0.5.0; bump the URL
+      and sha256 when submitting, and run `brew audit --new --strict`
+      (that needs `brew trust` on a local tap first).
 - [ ] Alpine: a package in `aports` under testing. This is the easiest
       official distro.
 - [ ] Arch: move from AUR to the extra repo once a packager adopts it.
@@ -159,8 +176,9 @@ alive first: a few releases, stars, an issue tracker.
       the deb, rpm, apk and Arch packages, and the AUR package.
 - [x] CHANGELOG.md. `make release` uses the tag's section as the release
       notes.
-- [ ] A source tarball with vendored modules. Debian, Fedora and nixpkgs
-      build offline.
+- [x] A source tarball with vendored modules. Debian, Fedora and nixpkgs
+      build offline. Each release has `_source.tar.gz` and `_vendor.tar.gz`;
+      together they build and pass the tests with no network.
 - [ ] Sign checksums.txt (cosign or GPG) and attach an SBOM.
 - [x] More targets: linux/riscv64, linux/386, linux/loong64. Debian and
       Alpine build them.
@@ -184,12 +202,12 @@ Exports to:
 - [x] SVG
 - [x] PNG
 - [x] JPG
-- [ ] PIC (manual pages)
-- [ ] Graphviz
-- [ ] TeX/LaTeX
+- [x] PIC (manual pages), checked with `groff -p`
+- [x] Graphviz, checked with `dot` and `neato -n`
+- [x] TeX/LaTeX, as TikZ, checked with `xelatex`
 - [x] HTML
 
-## Sumcommands
+## Subcommands
 
 We need to add:
 
