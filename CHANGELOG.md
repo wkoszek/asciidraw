@@ -4,6 +4,20 @@ Each release gets a section here, newest first. `make release` copies the
 section for the tag being released into the GitHub release notes, so write it
 before you tag.
 
+## v0.6.1 (2026-12-04)
+
+asciidraw itself is the same as 0.6.0; this release is about getting it
+to more places.
+
+- Windows: `scoop bucket add wkoszek https://github.com/wkoszek/scoop-bucket`,
+  then `scoop install wkoszek/asciidraw`. Each release updates it, and
+  also proposes the new version to winget.
+- Every Linux package, `.deb`, `.rpm`, `.apk` and Arch, was installed and
+  run in a fresh container before this release: Debian, Ubuntu, Fedora,
+  Alpine and Arch.
+- For packagers: the release has the source, and every Go module it
+  needs in a tarball of its own, so it builds with no network.
+
 ## v0.6.0 (2026-12-04)
 
 - Shapes take names. Select one, press `m` and type a name such as
