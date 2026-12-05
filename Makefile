@@ -1,4 +1,4 @@
-.PHONY: all build run test fmt vet check install uninstall clean check-conflicts snapshot rel release notes next changelog hooks help
+.PHONY: all build run test fmt vet check install uninstall clean check-conflicts snapshot pkgtest rel release notes next changelog hooks help
 
 BINARY_NAME = asciidraw
 GOBIN := $(shell go env GOPATH)/bin
@@ -10,6 +10,12 @@ LDFLAGS := -X main.version=$(VERSION)
 GITHUB_TOKEN_REF = op://infra/github-pat-wkoszek/token
 # Gitea token: asks tig to push the new tag to the GitHub mirror right away.
 GITEA_TOKEN_REF = op://infra/gitea-pat-wkoszek/token
+# AUR: the SSH key that pushes asciidraw-bin to aur.archlinux.org. Its public
+# half must be in the AUR account before PUBLISH_AUR=1 can work, so it is off
+# until then: make release PUBLISH_AUR=1, or flip the default below.
+AUR_KEY_REF = op://bot-inbox/aur-wkoszek/private key?ssh-format=openssh
+PUBLISH_AUR ?= 0
+GORELEASER ?= goreleaser
 
 ## all: format, vet, test with -race, then build (the default)
 all: fmt vet test build
@@ -61,6 +67,10 @@ clean:
 snapshot: check-conflicts
 	HOMEBREW_TAP_TOKEN=unused MACOS_SIGN=0 goreleaser release --snapshot --clean
 
+## pkgtest: install each Linux package from dist/ in Docker and check it
+pkgtest:
+	@scripts/test-packages.sh
+
 ## hooks: check commit messages in this clone (run once)
 hooks:
 	git config core.hooksPath .githooks
@@ -91,9 +101,12 @@ release: check
 	@GITEA_TOKEN_REF=$(GITEA_TOKEN_REF) GITHUB_TOKEN_REF=$(GITHUB_TOKEN_REF) \
 		scripts/release.sh tag
 	@$(MAKE) --no-print-directory notes
-	@token=$$(opc read -n $(GITHUB_TOKEN_REF)) && \
-		GITHUB_TOKEN=$$token HOMEBREW_TAP_TOKEN=$$token \
-		goreleaser release --clean --release-notes build/notes.md
+	@token=$$(opc read -n $(GITHUB_TOKEN_REF)) || exit 1; \
+	if [ "$(PUBLISH_AUR)" = 1 ]; then \
+		AUR_KEY=$$(opc read "$(AUR_KEY_REF)") || exit 1; export AUR_KEY; \
+	fi; \
+	GITHUB_TOKEN=$$token HOMEBREW_TAP_TOKEN=$$token PUBLISH_SCOOP=1 PUBLISH_WINGET=1 \
+		$(GORELEASER) release --clean --release-notes build/notes.md
 
 ## notes: write the CHANGELOG.md section for the tag at HEAD to build/notes.md
 notes:

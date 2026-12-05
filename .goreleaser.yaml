@@ -18,6 +18,8 @@ before:
     # Debian and Fedora want man pages gzipped; -n keeps the build reproducible.
     - mkdir -p build
     - sh -c "gzip -9n -c asciidraw.1 > build/asciidraw.1.gz"
+    # Every Go module, as vendor/, for distros that build offline.
+    - scripts/vendor-tarball.sh {{ .Version }}
 
 builds:
   - id: asciidraw
@@ -75,8 +77,17 @@ archives:
       - CHANGELOG.md
       - asciidraw.1
 
+# The source, from git, and its Go modules in a tarball of their own: with
+# the two, Debian, Fedora and nixpkgs build with no network.
+source:
+  enabled: true
+  name_template: "{{ .ProjectName }}_{{ .Version }}_source"
+  format: tar.gz
+
 checksum:
   name_template: checksums.txt
+  extra_files:
+    - glob: build/asciidraw_{{ .Version }}_vendor.tar.gz
 
 snapshot:
   version_template: "{{ incpatch .Version }}-next"
@@ -99,6 +110,8 @@ release:
   draft: false
   prerelease: auto
   name_template: "asciidraw {{ .Tag }}"
+  extra_files:
+    - glob: build/asciidraw_{{ .Version }}_vendor.tar.gz
 
 # Debian, Ubuntu, Fedora, RHEL, Alpine and Arch packages, attached to the
 # release so people can install them by hand.
@@ -205,7 +218,7 @@ aurs:
       email: adam@koszek.com
     package: |-
       install -Dm755 ./asciidraw "${pkgdir}/usr/bin/asciidraw"
-      install -Dm644 ./LICENSE "${pkgdir}/usr/share/licenses/asciidraw/LICENSE"
+      install -Dm644 ./LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
       install -Dm644 ./README.md "${pkgdir}/usr/share/doc/asciidraw/README.md"
       install -Dm644 ./asciidraw.1 "${pkgdir}/usr/share/man/man1/asciidraw.1"
     skip_upload: '{{ if not (isEnvSet "AUR_KEY") }}true{{ end }}'
