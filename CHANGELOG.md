@@ -4,6 +4,15 @@ Each release gets a section here, newest first. `make release` copies the
 section for the tag being released into the GitHub release notes, so write it
 before you tag.
 
+## v0.6.2 (2026-12-05)
+
+asciidraw itself is the same as 0.6.1. This release adds Nix.
+
+- Nix: `nix run github:wkoszek/asciidraw` tries it, and
+  `nix profile install github:wkoszek/asciidraw` keeps it. NixOS and
+  home-manager configs can use the flake's overlay; `nix-build` works
+  without flakes. Built this way, `asciidraw --version` prints the commit.
+
 ## v0.6.1 (2026-12-04)
 
 asciidraw itself is the same as 0.6.0; this release is about getting it
