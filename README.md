@@ -23,6 +23,8 @@ script around asciidraw and read or write drawings yourself.
 ╰──────────────────╯
 ```
 
+![asciidraw demo](website/asciidraw-demo.gif)
+
 Requires a terminal with mouse reporting. Runs on macOS, Linux,
 Windows, and the BSDs.
 
