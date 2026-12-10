@@ -20,7 +20,7 @@ sudo dnf install ./asciidraw-*.x86_64.rpm    # Fedora, RHEL
 sudo apk add --allow-untrusted asciidraw_*_x86_64.apk   # Alpine
 sudo pacman -U asciidraw-*-x86_64.pkg.tar.zst           # Arch
 nix profile install github:wkoszek/asciidraw # Nix, Linux or macOS
-go install github.com/wkoszek/asciidraw@latest          # Go 1.24+, any OS
+go install github.com/wkoszek/asciidraw/cmd/asciidraw@latest # Go 1.24+, any OS
 ```
 
 ```powershell

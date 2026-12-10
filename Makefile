@@ -20,9 +20,9 @@ GORELEASER ?= goreleaser
 ## all: format, vet, test with -race, then build (the default)
 all: fmt vet test build
 
-## build: compile ./asciidraw
+## build: compile ./asciidraw from cmd/asciidraw
 build: check-conflicts
-	go build -ldflags "$(LDFLAGS)" -o $(BINARY_NAME) .
+	go build -ldflags "$(LDFLAGS)" -o $(BINARY_NAME) ./cmd/asciidraw
 
 ## run: build and start (make run FILE=mock.txt opens a file)
 run: build
@@ -51,7 +51,7 @@ check: check-conflicts
 
 ## install: install into $(GOBIN)
 install: check-conflicts
-	go install -ldflags "$(LDFLAGS)" .
+	go install -ldflags "$(LDFLAGS)" ./cmd/asciidraw
 
 ## uninstall: remove the installed binary
 uninstall:

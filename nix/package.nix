@@ -21,9 +21,12 @@ buildGoModule {
       ../go.mod
       ../go.sum
       ../asciidraw.1
-      ../library # embedded with go:embed
+      ../cmd/asciidraw/library # embedded with go:embed
     ];
   };
+
+  # The repo root has no Go package; the program lives in cmd/asciidraw.
+  subPackages = [ "cmd/asciidraw" ];
 
   vendorHash = "sha256-1aPEDdlP4kNQYmLF0GUll4q7dNPOYCcuhYnYVofLDrg=";
 

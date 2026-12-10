@@ -23,6 +23,7 @@ before:
 
 builds:
   - id: asciidraw
+    main: ./cmd/asciidraw
     binary: asciidraw
     env:
       - CGO_ENABLED=0 # pure Go: every target cross-compiles from one machine
@@ -42,6 +43,7 @@ builds:
   # Linux on 32-bit PCs, RISC-V and LoongArch. Debian and Alpine build these,
   # so their packagers will ask.
   - id: asciidraw-linux-extra
+    main: ./cmd/asciidraw
     binary: asciidraw
     env:
       - CGO_ENABLED=0
