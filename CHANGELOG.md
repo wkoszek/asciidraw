@@ -4,6 +4,18 @@ Each release gets a section here, newest first. `make release` copies the
 section for the tag being released into the GitHub release notes, so write it
 before you tag.
 
+## v0.6.3 (2026-12-10)
+
+### Changed
+
+- The Go sources moved to `cmd/asciidraw/`. The install command is now
+  `go install github.com/wkoszek/asciidraw/cmd/asciidraw@latest`. The old
+  path no longer installs a binary.
+
+### Fixed
+
+- Bring more / better docs.
+
 ## v0.6.2 (2026-12-05)
 
 asciidraw itself is the same as 0.6.1. This release adds Nix.
