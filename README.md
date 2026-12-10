@@ -1,5 +1,7 @@
 # asciidraw
 
+![asciidraw demo](website/asciidraw-demo.gif)
+
 Draw ASCII and Unicode diagrams in the terminal with the mouse.
 
 asciidraw turns rough ideas into diagrams without leaving the console.
@@ -22,8 +24,6 @@ script around asciidraw and read or write drawings yourself.
 │  [ user      ]   │                ╰────────────────╯
 ╰──────────────────╯
 ```
-
-![asciidraw demo](website/asciidraw-demo.gif)
 
 Requires a terminal with mouse reporting. Runs on macOS, Linux,
 Windows, and the BSDs.
