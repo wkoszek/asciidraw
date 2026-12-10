@@ -3,98 +3,77 @@
 ![asciidraw demo](website/asciidraw-demo.gif)
 
 Draw ASCII and Unicode diagrams in the terminal with the mouse.
+Then save them to machine readable `.adraw` YAML project file, and export
+to many formats (Markdown, PNG, JPG, SVG, HTML, LaTeX).
+This is great for brainstorming, but also keeping the drawings along
+the code. Because AI agents understand ASCII art very well, ASCIIDraw
+drawings are convenient to do AI-assisted coding of UI (not not only).
 
-asciidraw turns rough ideas into diagrams without leaving the console.
-You draw in the terminal with the mouse and save to a human-readable
-`.adraw` YAML file.
-
-The text drawings are small and paste cleanly into design docs, code
-comments, issues, or AI prompts (token-efficient). When you need an
-image, export to Markdown, PNG, JPEG, SVG, or HTML.
-
-Drag to draw boxes, ovals, lines, and arrows; click to type. For UI
-mockups, asciidraw includes widgets such as buttons, checkboxes, input
-fields, and tabs. Each shape remains an independent object that you can
-move, resize, copy, or delete. Because `.adraw` is plain YAML, you can
-script around asciidraw and read or write drawings yourself.
-
-```
-╭──────────────────╮                ╭────────────────╮
-│  Login           │───────────────>│  Dashboard     │
-│  [ user      ]   │                ╰────────────────╯
-╰──────────────────╯
-```
-
-Requires a terminal with mouse reporting. Runs on macOS, Linux,
-Windows, and the BSDs.
+Works under Linux, macOS and Windows.
 
 ## Install
 
-On macOS or Linux, with Homebrew:
-
 ```sh
-brew install wkoszek/tap/asciidraw
+brew install wkoszek/tap/asciidraw           # macOS, or Linux with Homebrew
+sudo apt install ./asciidraw_*_amd64.deb     # Ubuntu, Debian
+sudo dnf install ./asciidraw-*.x86_64.rpm    # Fedora, RHEL
+sudo apk add --allow-untrusted asciidraw_*_x86_64.apk   # Alpine
+sudo pacman -U asciidraw-*-x86_64.pkg.tar.zst           # Arch
+nix profile install github:wkoszek/asciidraw # Nix, Linux or macOS
+go install github.com/wkoszek/asciidraw@latest          # Go 1.24+, any OS
 ```
 
-Homebrew core accepts repositories with at least 225 GitHub stars and
-30 days of history; once listed, this becomes `brew install asciidraw`.
-
-On Windows, with [Scoop](https://scoop.sh):
-
 ```powershell
-scoop bucket add wkoszek https://github.com/wkoszek/scoop-bucket
+scoop bucket add wkoszek https://github.com/wkoszek/scoop-bucket   # Windows
 scoop install wkoszek/asciidraw
 ```
 
-Prebuilt packages for Debian, Ubuntu, Fedora, Alpine, and Arch are on
-the [releases page](https://github.com/wkoszek/asciidraw/releases). Each
-installs the binary and the man page. Download the one for your system
-and machine, then, in the folder you saved it to:
+The `.deb`, `.rpm`, `.apk` and `.pkg.tar.zst` files come from the
+[releases page](https://github.com/wkoszek/asciidraw/releases). Download
+yours, then run the command in the folder you saved it to. The releases
+page also has `.tar.gz` archives for macOS, Linux and the BSDs, a `.zip`
+for Windows, and `asciidraw_<version>_vendor.tar.gz` for packagers.
 
-```sh
-sudo apt install ./asciidraw_*_amd64.deb                # Debian, Ubuntu
-sudo dnf install ./asciidraw-*.x86_64.rpm               # Fedora, RHEL
-sudo apk add --allow-untrusted asciidraw_*_x86_64.apk   # Alpine
-sudo pacman -U asciidraw-*-x86_64.pkg.tar.zst           # Arch
-```
+`go install` puts the binary in `$(go env GOPATH)/bin`, usually
+`~/go/bin`. Make sure that directory is on your `PATH`.
 
-The releases page also has `.tar.gz` archives for macOS, Linux, and the
-BSDs, and a `.zip` for Windows. For packagers, each release has the
-source and, separately, every Go module it needs
-(`asciidraw_<version>_vendor.tar.gz`), so it builds with no network.
+`asciidraw --version` prints the version. `man asciidraw` opens the
+manual. `go install` installs only the binary, not the man page.
 
-With [Nix](https://nixos.org), on Linux or macOS:
-
-```sh
-nix run github:wkoszek/asciidraw                 # try it once
-nix profile install github:wkoszek/asciidraw     # keep it
-```
-
-The flake also has an overlay, `overlays.default`, for a NixOS or
-home-manager configuration. Without flakes, `nix-build` in a checkout
-builds it, and `nix-env -if .` installs it. Either way you get the man
-page too. `asciidraw --version` prints the commit it was built from.
-
-With Go 1.24 or newer:
-
-```sh
-go install github.com/wkoszek/asciidraw@latest
-```
-
-Go installs the binary into `$GOBIN` if set, or `$(go env GOPATH)/bin`
-(usually `~/go/bin`). Ensure that directory is on your `PATH`.
-
-`asciidraw --version` prints the version; `man asciidraw` opens the
-manual. (`go install` installs only the binary, not the man page.)
-
-## Run
+## Quickstart
 
 ```sh
 asciidraw              # new untitled drawing
 asciidraw mock.adraw   # open an existing drawing, or create it
-asciidraw mock         # same: opens or creates mock.adraw
 asciidraw notes.md     # import a diagram from Markdown or plain text
 ```
+
+Then try these. The full list is in [Keys](#keys).
+
+| Try this | What you get |
+|---|---|
+| Drag on empty space | A box, oval, line or arrow, depending on the tool |
+| Click on empty space, then type | Text. `Enter` starts a new line, `Esc` stops |
+| `Shift` + drag a box | A square. For an oval, a circle |
+| `^T` | Tool menu: shapes, styles, widgets, line bends, arrowheads |
+| `Enter` on a selected line | A label on the line. Type it |
+| `v`, then drag | Select tool: pick several shapes at once |
+| `y`, then `p` | Copy, then paste at the pointer |
+| `r` | Turn the selection a quarter turn |
+| `C` | Set text and background colors |
+| `L` | Library of ready-made UI pieces. `Enter` inserts one |
+| `]` / `[` | Bring a shape to the front / send it to the back |
+| `+` | Duplicate the page and switch to the copy |
+| `>` / `<` | Next / previous page |
+| `z` | See the whole page |
+| `/` | Find text. `n` / `N` for next / previous match |
+| `^Z` / `^Y` | Undo / redo |
+| `^S` | Save |
+| `^E` | Export to the formats set in `S` |
+| `?` | Help screen |
+| `^Q` | Quit |
+
+### Command line
 
 Two subcommands run headlessly without opening the UI:
 
@@ -956,73 +935,7 @@ The cursor starts just before the extension so versioning is fast: in
 In the prompt, `Left`, `Right`, `Home`, and `End` move the cursor,
 `Delete` erases under it, `^U` clears the line, and `Esc` cancels.
 
-An `.adraw` file is YAML containing a list of pages, each with a list of
-objects. `.yaml` and `.yml` extensions work identically and are
-preserved. Coordinates are 0-based columns and rows from the top left,
-and styles are stored by name for easy hand editing:
-
-```yaml
-version: 2
-pages:
-  - objects:
-      - kind: box
-        name: login form
-        style: round
-        x0: 2
-        y0: 1
-        x1: 24
-        y1: 6
-        text:
-          - Login
-        id: 1
-      - kind: text
-        x0: 4
-        y0: 8
-        text:
-          - Forgot password?
-        id: 2
-  - objects:
-      - kind: box
-        x0: 2
-        y0: 1
-        x1: 24
-        y1: 6
-        id: 1
-```
-
-In this two-page drawing, the first box's `text` is its label, `name`
-is what the panel calls it, and the second object is standalone text.
-On page 2, omitting `style` defaults to `ascii`. Each `id` identifies a
-shape for line attachments and only needs to be unique within its page.
-
-A Pen stroke is `kind: paint`. It has a `char`, its colors, and a
-`mask`: one string per row, starting at `x0`, `y0`, with `#` where the
-stroke covers a cell:
-
-```yaml
-      - kind: paint
-        x0: 3
-        y0: 2
-        char: ▒
-        mask:
-          - '###'
-          - '  ##'
-        fg: '#ef4444'
-```
-
-Older `version: 1` files (a top-level `objects` list with no `pages`)
-open as a single page and upgrade to `version: 2` on the next save.
-Export settings from `S` and the Pen's slots (`pens`, when they differ
-from the defaults) are stored in the file as well.
-
-A line's bends are `bends`, in order from start to end, such as
-`bends: [[8, 3], [14, 0]]`. Its label is `text`, as for a box. A table has its `x0` and `y0`, and `cells`,
-one row per line, such as `- [City, People]`. Its rows set its height.
-It has an `x1` only when a drag made it wider than its text, and an
-`align` with a letter per column (`l`, `c` or `r`) only when a column
-isn't left.
-Its `value` is the lines between rows: 0 under the first row, 1 between
-every row, 2 none.
+The full `.adraw` format, with every field, is in [README.adraw.md](README.adraw.md).
 
 Opening a `.txt` or `.md` file imports it as a single text shape. For
 Markdown, asciidraw extracts the first backtick-fenced code block, or

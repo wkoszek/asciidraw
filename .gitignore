@@ -32,6 +32,7 @@
 !/.goreleaser.yaml
 /*.md
 !/README.md
+!/README.adraw.md
 !/CHANGELOG.md
 !/todo.md
 !/AGENTS.md
