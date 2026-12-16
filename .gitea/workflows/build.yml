@@ -14,7 +14,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     container:
-      image: tig.koszek.com/wkoszek/coreapp-ci:latest
+      image: tig.koszek.com/wkoszek/koci:latest
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITEA_TOKEN }}
