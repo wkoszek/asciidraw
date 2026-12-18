@@ -182,6 +182,10 @@ func TestYAMLFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	head := "# created with asciidraw " + getVersion() + " - https://github.com/wkoszek/asciidraw/. File format: https://raw.githubusercontent.com/wkoszek/asciidraw/main/README.adraw.md\n"
+	if !strings.HasPrefix(string(data), head) {
+		t.Errorf("yaml should start with %q:\n%s", head, data)
+	}
 	for _, s := range []string{"kind: box", "style: round", "x0: 0", "kind: text", "x0: 2", "  - kind: box"} {
 		if !strings.Contains(string(data), s) {
 			t.Errorf("yaml lacks %q:\n%s", s, data)

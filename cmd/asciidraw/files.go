@@ -166,7 +166,7 @@ func encodeDoc(pages [][]object, m docMeta) ([]byte, error) {
 		doc.Pages = append(doc.Pages, fp)
 	}
 	var buf bytes.Buffer
-	buf.WriteString("# asciidraw drawing. Open with: asciidraw <file>. Press ^E in it to export.\n")
+	buf.WriteString(fileHeader())
 	enc := yaml.NewEncoder(&buf)
 	enc.SetIndent(2)
 	if err := enc.Encode(doc); err != nil {
@@ -174,6 +174,13 @@ func encodeDoc(pages [][]object, m docMeta) ([]byte, error) {
 	}
 	enc.Close()
 	return buf.Bytes(), nil
+}
+
+// fileHeader is the comment on the first line of every saved drawing. It
+// names the asciidraw that wrote it and points at the format spec.
+func fileHeader() string {
+	return "# created with asciidraw " + getVersion() + " - https://github.com/wkoszek/asciidraw/." +
+		" File format: https://raw.githubusercontent.com/wkoszek/asciidraw/main/README.adraw.md\n"
 }
 
 func encodeObjects(objs []object) []fileObject {

@@ -7,9 +7,12 @@ script them, or read them with other tools. For using asciidraw, see
 An `.adraw` file is YAML containing a list of pages, each with a list of
 objects. `.yaml` and `.yml` extensions work identically and are
 preserved. Coordinates are 0-based columns and rows from the top left,
-and styles are stored by name for easy hand editing:
+and styles are stored by name for easy hand editing. asciidraw starts
+every file it saves with a comment naming its version and linking here;
+YAML ignores it, and so does asciidraw when it reads the file:
 
 ```yaml
+# created with asciidraw v0.6.3 - https://github.com/wkoszek/asciidraw/. File format: https://raw.githubusercontent.com/wkoszek/asciidraw/main/README.adraw.md
 version: 2
 pages:
   - objects:
