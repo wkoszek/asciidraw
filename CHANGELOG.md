@@ -4,7 +4,12 @@ Each release gets a section here, newest first. `make release` copies the
 section for the tag being released into the GitHub release notes, so write it
 before you tag.
 
-## v0.6.3 (2026-12-10)
+## v0.7.0 (2026-12-18)
+
+### New
+
+- Every saved drawing starts with a comment that names the asciidraw
+  version that wrote it and links to the project and the file format.
 
 ### Changed
 
