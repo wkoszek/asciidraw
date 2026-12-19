@@ -3,7 +3,7 @@ name: Build
 on:
   # Nightly, so the test job runs once a day with -race.
   schedule:
-    - cron: '54 3 * * *'
+    - cron: 'TZ=America/Los_Angeles 54 3 * * *'
   push:
     branches: [main, master]
   pull_request:
